@@ -7,7 +7,7 @@ import { parseLegacy, planLegacyImport, LegacyParseError, type LegacyParsed, typ
 import { applyLegacyPlan } from '@/data/import/apply';
 import { flushProjections } from '@/data/store';
 import { getDB } from '@/data/db';
-import type { MigrationLog } from '@/data/types';
+import type { BoxMeta, Card, MigrationLog } from '@/data/types';
 
 export function downloadText(name: string, text: string, type = 'application/json'): void {
   const blob = new Blob([text], { type });
@@ -35,6 +35,22 @@ export async function exportBox(boxId: string, boxName: string): Promise<string>
   await flushProjections(boxId);
   const exp = await buildExport('box', boxId);
   const name = exportFileName('box', boxName);
+  downloadText(name, JSON.stringify(exp, null, 2));
+  toast(i18n.t('import.exported', { file: name }), { kind: 'success' });
+  return name;
+}
+
+/** Exports a hand-picked set of cards of one Box (bulk action) as a regular Box file that can be imported anywhere. */
+export async function exportCards(box: BoxMeta, cards: Card[]): Promise<string> {
+  await flushProjections(box.id);
+  const exp = await buildExport('box', box.id);
+  const keep = new Set(cards.map((c) => c.id));
+  exp.cards = exp.cards.filter((c) => keep.has(c.id));
+  const usedTabs = new Set(exp.cards.map((c) => c.tabId));
+  exp.tabs = exp.tabs.filter((t) => usedTabs.has(t.id));
+  const { canonical, sha256 } = await import('@/data/export/json');
+  exp._meta.sha256 = await sha256(canonical(exp));
+  const name = exportFileName('box', `${box.name}-selection`);
   downloadText(name, JSON.stringify(exp, null, 2));
   toast(i18n.t('import.exported', { file: name }), { kind: 'success' });
   return name;

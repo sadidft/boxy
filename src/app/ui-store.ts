@@ -19,6 +19,10 @@ interface UIState {
   filter: FilterMode;
   query: string;
   selectedCardId: CardId | null;
+  /** Multi-selection for bulk actions. Cleared when the tab changes. */
+  selectedIds: ReadonlySet<CardId>;
+  /** Anchor for Shift+click range selection. */
+  anchorId: CardId | null;
   paletteOpen: boolean;
   paletteInitial: string;
   shortcutsOpen: boolean;
@@ -30,6 +34,9 @@ interface UIState {
   setFilter: (f: FilterMode) => void;
   setQuery: (q: string) => void;
   select: (id: CardId | null) => void;
+  toggleSelected: (id: CardId, on?: boolean) => void;
+  setSelected: (ids: Iterable<CardId>, anchorId?: CardId | null) => void;
+  clearSelection: () => void;
   openPalette: (initial?: string) => void;
   closePalette: () => void;
   setShortcutsOpen: (open: boolean) => void;
@@ -56,6 +63,8 @@ export const useUI = create<UIState>((set, get) => ({
   filter: 'all',
   query: '',
   selectedCardId: null,
+  selectedIds: new Set<CardId>(),
+  anchorId: null,
   paletteOpen: false,
   paletteInitial: '',
   shortcutsOpen: false,
@@ -74,6 +83,15 @@ export const useUI = create<UIState>((set, get) => ({
   setFilter: (filter) => set({ filter }),
   setQuery: (query) => set({ query }),
   select: (selectedCardId) => set({ selectedCardId }),
+  toggleSelected: (id, on) => {
+    const next = new Set(get().selectedIds);
+    const shouldSelect = on ?? !next.has(id);
+    if (shouldSelect) next.add(id);
+    else next.delete(id);
+    set({ selectedIds: next, anchorId: shouldSelect ? id : get().anchorId });
+  },
+  setSelected: (ids, anchorId) => set({ selectedIds: new Set(ids), ...(anchorId !== undefined ? { anchorId } : {}) }),
+  clearSelection: () => (get().selectedIds.size || get().anchorId ? set({ selectedIds: new Set<CardId>(), anchorId: null }) : undefined),
   openPalette: (initial = '') => set({ paletteOpen: true, paletteInitial: initial }),
   closePalette: () => set({ paletteOpen: false }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),

@@ -12,6 +12,7 @@ import { markdownToPlain } from '@/core/markdown';
 import { hasDynamicContent } from '@/core/template';
 import { Button, EmptyState, type MenuItemSpec } from '@/components/ui/primitives';
 import { CardItem } from './CardItem';
+import { BulkBar } from './BulkBar';
 
 export interface CardGridProps {
   box: BoxMeta;
@@ -30,7 +31,13 @@ export function matchesQuery(card: Card, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   const tokens = q.split(/\s+/);
-  const body = card.type === 'text' ? (card.body as TextBody).md : [...(card.body as TableBody).columns.map((c) => c.name), ...(card.body as TableBody).rows.flatMap((r) => Object.values(r.cells))].join(' ');
+  const body =
+    card.type === 'text'
+      ? (card.body as TextBody).md
+      : [
+          ...(card.body as TableBody).columns.map((c) => c.name),
+          ...(card.body as TableBody).rows.flatMap((r) => Object.values(r.cells)),
+        ].join(' ');
   const hay = `${card.title}\n${body}`.toLowerCase();
   return tokens.every((tok) => {
     if (tok.startsWith('#')) {
@@ -49,7 +56,8 @@ export function matchesFilter(card: Card, filter: FilterMode, now = Date.now()):
   if (filter === 'all') return true;
   if (filter === 'pinned') return card.pinned;
   if (filter === 'hasVars') return card.type === 'text' && hasDynamicContent((card.body as TextBody).md);
-  if (filter === 'recent') return (card.stats.lastCopiedAt ?? 0) > now - 7 * 86_400_000 || card.updatedAt > now - 7 * 86_400_000;
+  if (filter === 'recent')
+    return (card.stats.lastCopiedAt ?? 0) > now - 7 * 86_400_000 || card.updatedAt > now - 7 * 86_400_000;
   if (filter.startsWith('tag:')) {
     const tag = filter.slice(4).toLowerCase();
     return card.tags.some((x) => x.toLowerCase() === tag);
@@ -62,13 +70,17 @@ export function sortCards(cards: Card[], sort: SortMode): Card[] {
   const list = [...cards];
   switch (sort) {
     case 'title':
-      return list.sort((a, b) => pinnedFirst(a, b) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+      return list.sort(
+        (a, b) => pinnedFirst(a, b) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
+      );
     case 'newest':
       return list.sort((a, b) => pinnedFirst(a, b) || b.createdAt - a.createdAt);
     case 'updated':
       return list.sort((a, b) => pinnedFirst(a, b) || b.updatedAt - a.updatedAt);
     case 'mostCopied':
-      return list.sort((a, b) => pinnedFirst(a, b) || b.stats.copyCount - a.stats.copyCount || b.updatedAt - a.updatedAt);
+      return list.sort(
+        (a, b) => pinnedFirst(a, b) || b.stats.copyCount - a.stats.copyCount || b.updatedAt - a.updatedAt,
+      );
     case 'lastCopied':
       return list.sort((a, b) => pinnedFirst(a, b) || (b.stats.lastCopiedAt ?? 0) - (a.stats.lastCopiedAt ?? 0));
     default:
@@ -106,10 +118,73 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   const select = useUI((s) => s.select);
   const setQuery = useUI((s) => s.setQuery);
   const setFilter = useUI((s) => s.setFilter);
+  const selectedIds = useUI((s) => s.selectedIds);
+  const anchorId = useUI((s) => s.anchorId);
+  const toggleSelected = useUI((s) => s.toggleSelected);
+  const setSelected = useUI((s) => s.setSelected);
+  const clearSelection = useUI((s) => s.clearSelection);
   const scrollRef = useRef<HTMLDivElement>(null);
   const cols = useColumns(scrollRef, view);
 
-  const visible = useMemo(() => sortCards(cards.filter((c) => matchesFilter(c, filter) && matchesQuery(c, query)), sort), [cards, filter, query, sort]);
+  const visible = useMemo(
+    () =>
+      sortCards(
+        cards.filter((c) => matchesFilter(c, filter) && matchesQuery(c, query)),
+        sort,
+      ),
+    [cards, filter, query, sort],
+  );
+
+  // Selection lives per tab; drop ids that left the tab (moved, trashed, filtered out of existence).
+  useEffect(() => {
+    clearSelection();
+  }, [tab.id, clearSelection]);
+  useEffect(() => {
+    if (!selectedIds.size) return;
+    const present = new Set(cards.map((c) => c.id));
+    const kept = [...selectedIds].filter((id) => present.has(id));
+    if (kept.length !== selectedIds.size) setSelected(kept, kept.length ? undefined : null);
+  }, [cards, selectedIds, setSelected]);
+
+  const toggleCheck = useCallback(
+    (id: string, e: { shiftKey: boolean }) => {
+      if (e.shiftKey && anchorId) {
+        const a = visible.findIndex((c) => c.id === anchorId);
+        const b = visible.findIndex((c) => c.id === id);
+        if (a >= 0 && b >= 0) {
+          const [from, to] = a < b ? [a, b] : [b, a];
+          const range = visible.slice(from, to + 1).map((c) => c.id);
+          setSelected(new Set([...selectedIds, ...range]));
+          return;
+        }
+      }
+      toggleSelected(id);
+    },
+    [anchorId, visible, selectedIds, setSelected, toggleSelected],
+  );
+  const selectAllVisible = useCallback(
+    () =>
+      setSelected(
+        visible.map((c) => c.id),
+        visible[0]?.id ?? null,
+      ),
+    [visible, setSelected],
+  );
+  const selecting = selectedIds.size > 0;
+
+  // Escape clears the selection from anywhere on the page (focus often sits on body after a bulk action),
+  // unless a dialog, menu or text field owns the key.
+  useEffect(() => {
+    if (!selecting) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('[role=dialog], [role=menu], input, textarea, [contenteditable=true]')) return;
+      clearSelection();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selecting, clearSelection]);
 
   const rows = useMemo(() => {
     if (view === 'masonry') return [];
@@ -136,7 +211,10 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
     for (const card of visible.slice(0, masonryLimit)) {
       const i = heights.indexOf(Math.min(...heights));
       out[i]!.push(card);
-      const est = card.type === 'table' ? 200 : Math.min(260, 90 + Math.ceil(((card.body as TextBody).md.length || 20) / 40) * 20);
+      const est =
+        card.type === 'table'
+          ? 200
+          : Math.min(260, 90 + Math.ceil(((card.body as TextBody).md.length || 20) / 40) * 20);
       heights[i] = heights[i]! + est;
     }
     return out;
@@ -155,7 +233,12 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   );
 
   const duplicate = async (card: Card) => {
-    await createCard(box.id, card.tabId, { type: card.type === 'table' ? 'table' : 'text', title: `${card.title} (${t('cards.duplicateSuffix')})`, body: card.body, tags: card.tags });
+    await createCard(box.id, card.tabId, {
+      type: card.type === 'table' ? 'table' : 'text',
+      title: `${card.title} (${t('cards.duplicateSuffix')})`,
+      body: card.body,
+      tags: card.tags,
+    });
   };
 
   const menuFor = useCallback(
@@ -163,14 +246,30 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
       const otherTabs = tabs.filter((x) => x.id !== card.tabId);
       return [
         { id: 'open', label: t('cards.openCard'), icon: 'pencil', onSelect: () => onOpen(card.id) },
-        { id: 'pin', label: card.pinned ? t('cards.unpin') : t('cards.pin'), icon: card.pinned ? 'pin-off' : 'pin', onSelect: () => void updateCard(box.id, card.id, { pinned: !card.pinned }) },
+        { id: 'select', label: t('cards.select'), icon: 'square-check', onSelect: () => toggleSelected(card.id, true) },
+        {
+          id: 'pin',
+          label: card.pinned ? t('cards.unpin') : t('cards.pin'),
+          icon: card.pinned ? 'pin-off' : 'pin',
+          onSelect: () => void updateCard(box.id, card.id, { pinned: !card.pinned }),
+        },
         {
           id: 'label',
           label: t('cards.label'),
           icon: 'tag',
           children: [
-            { id: 'none', label: t('cards.noLabel'), checked: !card.label, onSelect: () => void updateCard(box.id, card.id, { label: null }) },
-            ...labelColors.map((c) => ({ id: c, label: t(`cards.labels.${c}`), checked: card.label === c, onSelect: () => void updateCard(box.id, card.id, { label: c as LabelColor }) })),
+            {
+              id: 'none',
+              label: t('cards.noLabel'),
+              checked: !card.label,
+              onSelect: () => void updateCard(box.id, card.id, { label: null }),
+            },
+            ...labelColors.map((c) => ({
+              id: c,
+              label: t(`cards.labels.${c}`),
+              checked: card.label === c,
+              onSelect: () => void updateCard(box.id, card.id, { label: c as LabelColor }),
+            })),
           ],
         },
         {
@@ -178,8 +277,19 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
           label: t('cards.quickSlot'),
           icon: 'zap',
           children: [
-            ...Array.from({ length: 9 }, (_, i) => i + 1).map((n) => ({ id: `s${n}`, label: t('shell.quickSlot', { n }), checked: card.quickSlot === n, onSelect: () => void updateCard(box.id, card.id, { quickSlot: n }) })),
-            { id: 'clear', label: t('cards.clearSlot'), separatorBefore: true, disabled: !card.quickSlot, onSelect: () => void updateCard(box.id, card.id, { quickSlot: null }) },
+            ...Array.from({ length: 9 }, (_, i) => i + 1).map((n) => ({
+              id: `s${n}`,
+              label: t('shell.quickSlot', { n }),
+              checked: card.quickSlot === n,
+              onSelect: () => void updateCard(box.id, card.id, { quickSlot: n }),
+            })),
+            {
+              id: 'clear',
+              label: t('cards.clearSlot'),
+              separatorBefore: true,
+              disabled: !card.quickSlot,
+              onSelect: () => void updateCard(box.id, card.id, { quickSlot: null }),
+            },
           ],
         },
         {
@@ -197,11 +307,18 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
           })),
         },
         { id: 'dup', label: t('cards.duplicate'), icon: 'copy-plus', onSelect: () => void duplicate(card) },
-        { id: 'trash', label: t('common.moveToTrash'), icon: 'trash-2', danger: true, separatorBefore: true, onSelect: () => void trashCard(box.id, card.id) },
+        {
+          id: 'trash',
+          label: t('common.moveToTrash'),
+          icon: 'trash-2',
+          danger: true,
+          separatorBefore: true,
+          onSelect: () => void trashCard(box.id, card.id),
+        },
       ];
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tabs, box.id, onOpen, t],
+    [tabs, box.id, onOpen, t, toggleSelected],
   );
 
   const copyMenuFor = useCallback(
@@ -226,6 +343,20 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   // Roving keyboard navigation between cards.
   const onKeyDown = (e: React.KeyboardEvent) => {
     const target = e.target as HTMLElement;
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      e.key.toLowerCase() === 'a' &&
+      !target.matches('input, textarea, [contenteditable=true]')
+    ) {
+      e.preventDefault();
+      selectAllVisible();
+      return;
+    }
+    if (e.key === 'Escape' && selecting) {
+      e.preventDefault();
+      clearSelection();
+      return;
+    }
     if (!target.matches('[data-card-id]')) return;
     const id = target.getAttribute('data-card-id');
     const idx = visible.findIndex((c) => c.id === id);
@@ -262,13 +393,46 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   };
 
   const renderCard = (card: Card) => (
-    <CardItem key={card.id} card={card} selected={card.id === selectedId} view={view} onOpen={() => onOpen(card.id)} onCopy={() => void copyNow(card)} onSelect={() => select(card.id)} menuItems={menuFor(card)} copyMenuItems={copyMenuFor(card)} />
+    <CardItem
+      key={card.id}
+      card={card}
+      selected={card.id === selectedId}
+      checked={selectedIds.has(card.id)}
+      selecting={selecting}
+      view={view}
+      onOpen={() => onOpen(card.id)}
+      onCopy={() => void copyNow(card)}
+      onSelect={() => select(card.id)}
+      onToggleCheck={(e) => toggleCheck(card.id, e)}
+      menuItems={menuFor(card)}
+      copyMenuItems={copyMenuFor(card)}
+    />
   );
+
+  const bulkBar = selecting ? (
+    <BulkBar
+      box={box}
+      tabs={tabs.filter((x) => x.id !== tab.id)}
+      cards={visible}
+      ids={visible.filter((c) => selectedIds.has(c.id)).map((c) => c.id)}
+      onSelectAll={selectAllVisible}
+      onClear={clearSelection}
+    />
+  ) : null;
 
   if (cards.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <EmptyState icon="layout-grid" title={t('shell.emptyTitle')} body={t('shell.emptyBody', { shortcut: 'Ctrl+V' })} action={<Button variant="primary" icon="plus" onClick={onNewCard}>{t('palette.cmdNewCard')}</Button>} />
+        <EmptyState
+          icon="layout-grid"
+          title={t('shell.emptyTitle')}
+          body={t('shell.emptyBody', { shortcut: 'Ctrl+V' })}
+          action={
+            <Button variant="primary" icon="plus" onClick={onNewCard}>
+              {t('palette.cmdNewCard')}
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -295,38 +459,64 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   }
 
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain px-3 py-3" onKeyDown={onKeyDown} role="list" aria-label={`${tab.name}: ${t('common.cards', { count: visible.length })}`}>
-      {view === 'masonry' ? (
-        <div className="flex items-start gap-[var(--card-gap)]">
-          {masonryCols.map((col, i) => (
-            <div key={i} className="flex min-w-0 flex-1 flex-col gap-[var(--card-gap)]">
-              {col.map(renderCard)}
-            </div>
-          ))}
-          {visible.length > masonryLimit ? (
-            <div className="w-full pt-2 text-center">
-              <Button onClick={() => setMasonryLimit((n) => n + 60)}>{t('palette.showAll')}</Button>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-          {virtualizer.getVirtualItems().map((vi) => {
-            const row = rows[vi.index]!;
-            return (
-              <div key={vi.key} data-index={vi.index} ref={virtualizer.measureElement} style={{ position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${vi.start}px)`, paddingBottom: 'var(--card-gap)' }}>
-                <div className={view === 'list' ? 'flex flex-col gap-1.5' : 'grid gap-[var(--card-gap)]'} style={view === 'list' ? undefined : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-                  {row.map(renderCard)}
-                </div>
+    <div className="flex h-full min-h-0 flex-col" onKeyDown={onKeyDown}>
+      {bulkBar}
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
+        role="list"
+        aria-multiselectable="true"
+        aria-label={`${tab.name}: ${t('common.cards', { count: visible.length })}`}
+      >
+        {view === 'masonry' ? (
+          <div className="flex items-start gap-[var(--card-gap)]">
+            {masonryCols.map((col, i) => (
+              <div key={i} className="flex min-w-0 flex-1 flex-col gap-[var(--card-gap)]">
+                {col.map(renderCard)}
               </div>
-            );
-          })}
-        </div>
-      )}
+            ))}
+            {visible.length > masonryLimit ? (
+              <div className="w-full pt-2 text-center">
+                <Button onClick={() => setMasonryLimit((n) => n + 60)}>{t('palette.showAll')}</Button>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+            {virtualizer.getVirtualItems().map((vi) => {
+              const row = rows[vi.index]!;
+              return (
+                <div
+                  key={vi.key}
+                  data-index={vi.index}
+                  ref={virtualizer.measureElement}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    transform: `translateY(${vi.start}px)`,
+                    paddingBottom: 'var(--card-gap)',
+                  }}
+                >
+                  <div
+                    className={view === 'list' ? 'flex flex-col gap-1.5' : 'grid gap-[var(--card-gap)]'}
+                    style={view === 'list' ? undefined : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+                  >
+                    {row.map(renderCard)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 export function cardPlainText(card: Card): string {
-  return card.type === 'text' ? markdownToPlain((card.body as TextBody).md) : (card.body as TableBody).columns.map((c) => c.name).join(', ');
+  return card.type === 'text'
+    ? markdownToPlain((card.body as TextBody).md)
+    : (card.body as TableBody).columns.map((c) => c.name).join(', ');
 }

@@ -203,7 +203,8 @@
       "lime": "Hijau limau",
       "slate": "Abu kebiruan"
     },
-    "duplicateSuffix": "salinan"
+    "duplicateSuffix": "salinan",
+    "select": "Pilih"
   },
   "editor": {
     "titlePlaceholder": "Judul",
@@ -575,5 +576,24 @@
     "pasteCard": "Tempel sebagai Card baru",
     "toggleTheme": "Ganti tema",
     "saveAndCopy": "Salin saat menyunting"
+  },
+  "bulk": {
+    "title_other": "{{count}} dipilih",
+    "selectAll": "Pilih semua {{count}}",
+    "clear": "Batalkan pilihan",
+    "pinned_other": "{{count}} Card disematkan",
+    "unpinned_other": "Sematan {{count}} Card dilepas",
+    "labelled_other": "Label dipasang di {{count}} Card",
+    "tagsAdded_other": "Tag ditambahkan ke {{count}} Card",
+    "tagsRemoved_other": "Tag dihapus dari {{count}} Card",
+    "moved_other": "{{count}} Card dipindah ke {{target}}",
+    "duplicated_other": "{{count}} Card diduplikasi",
+    "trashed_other": "{{count}} Card dipindah ke Trash",
+    "addTags": "Tambah tag",
+    "removeTags": "Hapus tag",
+    "tagsHint": "Pisahkan beberapa tag dengan koma atau spasi.",
+    "toBox": "Box",
+    "pickTab": "Pilih Tab yang menerima Card.",
+    "noTabs": "{{box}} belum punya Tab."
   }
 }

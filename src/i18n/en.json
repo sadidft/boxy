@@ -207,7 +207,8 @@
       "lime": "Lime",
       "slate": "Slate"
     },
-    "duplicateSuffix": "copy"
+    "duplicateSuffix": "copy",
+    "select": "Select"
   },
   "editor": {
     "titlePlaceholder": "Title",
@@ -581,5 +582,33 @@
     "pasteCard": "Paste as a new Card",
     "toggleTheme": "Switch theme",
     "saveAndCopy": "Copy while editing"
+  },
+  "bulk": {
+    "title_one": "{{count}} selected",
+    "title_other": "{{count}} selected",
+    "selectAll": "Select all {{count}}",
+    "clear": "Clear selection",
+    "pinned_one": "{{count}} Card pinned",
+    "pinned_other": "{{count}} Cards pinned",
+    "unpinned_one": "{{count}} Card unpinned",
+    "unpinned_other": "{{count}} Cards unpinned",
+    "labelled_one": "Label set on {{count}} Card",
+    "labelled_other": "Label set on {{count}} Cards",
+    "tagsAdded_one": "Tags added to {{count}} Card",
+    "tagsAdded_other": "Tags added to {{count}} Cards",
+    "tagsRemoved_one": "Tags removed from {{count}} Card",
+    "tagsRemoved_other": "Tags removed from {{count}} Cards",
+    "moved_one": "{{count}} Card moved to {{target}}",
+    "moved_other": "{{count}} Cards moved to {{target}}",
+    "duplicated_one": "{{count}} Card duplicated",
+    "duplicated_other": "{{count}} Cards duplicated",
+    "trashed_one": "{{count}} Card moved to Trash",
+    "trashed_other": "{{count}} Cards moved to Trash",
+    "addTags": "Add tags",
+    "removeTags": "Remove tags",
+    "tagsHint": "Separate several tags with commas or spaces.",
+    "toBox": "Box",
+    "pickTab": "Choose the Tab that receives the Cards.",
+    "noTabs": "{{box}} has no Tabs yet."
   }
 }

@@ -11,10 +11,15 @@ import { useFormat } from '@/hooks/format';
 export interface CardItemProps {
   card: Card;
   selected: boolean;
+  /** Part of the multi-selection (bulk actions). */
+  checked: boolean;
+  /** Any card is checked: show every checkbox, not only on hover. */
+  selecting: boolean;
   view: 'grid' | 'list' | 'masonry';
   onOpen: () => void;
   onCopy: () => void;
   onSelect: () => void;
+  onToggleCheck: (e: { shiftKey: boolean }) => void;
   menuItems: MenuItemSpec[];
   copyMenuItems: MenuItemSpec[];
 }
@@ -75,7 +80,7 @@ export function TablePreview({ body, maxRows = 5 }: { body: TableBody; maxRows?:
   );
 }
 
-export const CardItem = memo(function CardItem({ card, selected, view, onOpen, onCopy, onSelect, menuItems, copyMenuItems }: CardItemProps) {
+export const CardItem = memo(function CardItem({ card, selected, checked, selecting, view, onOpen, onCopy, onSelect, onToggleCheck, menuItems, copyMenuItems }: CardItemProps) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const isText = card.type === 'text';
@@ -86,25 +91,59 @@ export const CardItem = memo(function CardItem({ card, selected, view, onOpen, o
 
   return (
     <article
-      className={`card ${list ? 'flex-row items-stretch' : ''}`}
+      className={`card group/card ${list ? 'flex-row items-stretch' : ''}`}
       data-pinned={card.pinned ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
+      data-checked={checked ? 'true' : undefined}
       data-card-id={card.id}
       tabIndex={0}
       aria-label={card.title || t('common.untitled')}
+      aria-selected={checked}
       onFocus={onSelect}
       onDoubleClick={onOpen}
+      onMouseDown={(e) => {
+        // Modifier clicks anywhere on the card toggle the selection (Shift extends the range).
+        // Handled on mousedown: Chromium skips the click event when a modifier press also moves focus.
+        if (e.button !== 0 || !(e.ctrlKey || e.metaKey || e.shiftKey)) return;
+        if ((e.target as HTMLElement).closest('button, a, input, [role=menu]')) return;
+        e.preventDefault();
+        e.currentTarget.focus();
+        onToggleCheck({ shiftKey: e.shiftKey });
+      }}
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter') {
           e.preventDefault();
           onOpen();
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          onToggleCheck({ shiftKey: e.shiftKey });
         }
       }}
     >
       <div className={`flex min-w-0 flex-1 flex-col ${list ? 'flex-row items-center gap-3 px-3 py-2' : ''}`}>
         <header className={`flex items-center gap-2 ${list ? 'w-[260px] shrink-0' : 'px-[var(--card-pad)] pt-2.5 pb-1.5'}`}>
-          <TypeBadge type={card.type} />
+          <span className="relative h-[22px] w-[22px] shrink-0">
+            <span className={`absolute inset-0 transition-opacity ${selecting || checked ? 'opacity-0' : 'group-focus-within/card:opacity-0 group-hover/card:opacity-0'}`}>
+              <TypeBadge type={card.type} />
+            </span>
+            <span className={`absolute inset-0 flex items-center justify-center transition-opacity ${selecting || checked ? 'opacity-100' : 'opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100'}`} onDoubleClick={(e) => e.stopPropagation()}>
+              <span aria-hidden="true" className={`flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border ${checked ? 'border-accent bg-accent text-on-accent-fill' : 'border-line-strong bg-surface text-transparent'}`}>
+                <Icon name="check" size={12} strokeWidth={3} />
+              </span>
+              <input
+                type="checkbox"
+                className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none rounded-[5px] opacity-0 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
+                checked={checked}
+                aria-label={`${t('cards.select')}: ${card.title || t('common.untitled')}`}
+                onChange={() => undefined}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleCheck({ shiftKey: e.shiftKey });
+                }}
+              />
+            </span>
+          </span>
           <h3 className="min-w-0 flex-1 truncate font-semibold">{card.title || <span className="text-dim">{t('common.untitled')}</span>}</h3>
           {card.label ? <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--label-${card.label})` }} aria-label={t(`cards.labels.${card.label}`)} /> : null}
           {card.quickSlot ? <span className="rounded-[4px] border border-line-strong px-1 text-[10px] leading-4 text-accent">{card.quickSlot}</span> : null}
