@@ -9,10 +9,14 @@ import type { BoxMeta, Tab } from '@/data/types';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton, Menu, type MenuItemSpec } from '@/components/ui/primitives';
 import { TabDialog } from '@/components/dialogs/TabDialog';
+import { horizontalListSortingStrategy } from '@dnd-kit/sortable';
+import type { ReorderPlan } from '@/core/reorder';
+import { SortableList, useSortableItem } from '@/components/dnd/Sortable';
 
 function TabItem({ box, tab, active, count, onEdit, onMove }: { box: BoxMeta; tab: Tab; active: boolean; count: number; onEdit: () => void; onMove: (dir: -1 | 1) => void }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLAnchorElement>(null);
+  const sortable = useSortableItem(tab.id);
   useEffect(() => {
     if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [active]);
@@ -23,15 +27,28 @@ function TabItem({ box, tab, active, count, onEdit, onMove }: { box: BoxMeta; ta
     { id: 'right', label: t('shell.moveRight'), icon: 'arrow-right', onSelect: () => onMove(1) },
     { id: 'trash', label: t('common.moveToTrash'), icon: 'trash-2', danger: true, separatorBefore: true, onSelect: () => void trashTab(box.id, tab.id, tab.name) },
   ];
+  // The Link is the activator: Space picks the tab up (Enter still navigates), the pointer drags it after 6 px.
+  const { onKeyDown, ...pointer } = sortable.listeners;
   return (
-    <div className={`group relative flex h-[33px] max-w-[220px] shrink-0 items-center rounded-t-[9px] border border-transparent text-[0.95em] ${active ? 'border-line border-b-bg bg-bg text-text' : 'text-muted hover:bg-surface2/60'}`} style={active ? { marginBottom: -1 } : undefined}>
+    <div
+      ref={sortable.setNodeRef}
+      style={{ ...sortable.style, ...(active ? { marginBottom: -1 } : {}) }}
+      data-dragging={sortable.isDragging ? 'true' : undefined}
+      className={`group relative flex h-[33px] max-w-[220px] shrink-0 items-center rounded-t-[9px] border border-transparent text-[0.95em] data-[dragging=true]:bg-surface2 ${active ? 'border-line border-b-bg bg-bg text-text' : 'text-muted hover:bg-surface2/60'}`}
+      {...pointer}
+    >
       <Link
-        ref={ref}
+        ref={(el) => {
+          ref.current = el;
+          sortable.setActivatorNodeRef(el);
+        }}
         to="/b/$boxId/t/$tabId"
         params={{ boxId: box.id, tabId: tab.id }}
         className="flex h-full min-w-0 items-center gap-1.5 rounded-t-[9px] pr-1 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset no-drag"
         aria-current={active ? 'page' : undefined}
         onDoubleClick={onEdit}
+        onKeyDown={onKeyDown}
+        {...sortable.activatorProps}
       >
         {tab.pinned ? <Icon name="pin" size={13} className="text-accent" /> : <Icon name={tab.icon} size={14} className={active ? 'text-text' : 'text-dim'} />}
         <span className="truncate">{tab.name}</span>
@@ -73,14 +90,21 @@ export function TabStrip({ box, tabs, activeTabId }: { box: BoxMeta; tabs: Tab[]
     const before = dir === 1 ? group[j + 1] ?? null : target;
     await reorderTab(box.id, tab.id, after?.id ?? null, before?.id ?? null);
   };
+  const onReorder = async (plan: ReorderPlan<Tab>) => {
+    await reorderTab(box.id, plan.activeId, plan.afterId, plan.beforeId);
+  };
 
   return (
     <div className="drag-region flex h-[var(--shell-tabs)] items-end gap-0.5 border-b border-line bg-surface/60 px-2 pt-1.5 pl-2.5">
       <IconButton icon="panel-left" label={t('shell.boxes')} onClick={toggleRail} className="no-drag mb-0.5 md:hidden" />
       <div className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label={t('shell.allTabs')}>
-        {tabs.map((tab) => (
-          <TabItem key={tab.id} box={box} tab={tab} active={tab.id === activeTabId} count={countByTab.get(tab.id) ?? 0} onEdit={() => setDialog({ open: true, tab })} onMove={(dir) => void move(tab, dir)} />
-        ))}
+        <SortableList items={tabs} label={(x) => x.name} onReorder={onReorder} strategy={horizontalListSortingStrategy}>
+          {(list) =>
+            list.map((tab) => (
+              <TabItem key={tab.id} box={box} tab={tab} active={tab.id === activeTabId} count={countByTab.get(tab.id) ?? 0} onEdit={() => setDialog({ open: true, tab })} onMove={(dir) => void move(tab, dir)} />
+            ))
+          }
+        </SortableList>
         <button type="button" className="no-drag mb-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface2 hover:text-text" aria-label={t('shell.newTab')} onClick={() => setDialog({ open: true, tab: null })}>
           <Icon name="plus" size={16} />
         </button>

@@ -595,5 +595,13 @@
     "toBox": "Box",
     "pickTab": "Pilih Tab yang menerima Card.",
     "noTabs": "{{box}} belum punya Tab."
+  },
+  "dnd": {
+    "instructions": "Untuk mengubah urutan, tekan Spasi untuk mengangkat, pindahkan dengan tombol panah, tekan Spasi lagi untuk meletakkan atau Escape untuk membatalkan. Menyeret dengan mouse atau tekan lama di layar sentuh juga bisa.",
+    "start": "{{name}} diangkat, posisi {{position}} dari {{count}}.",
+    "over": "{{name}} berada di posisi {{position}} dari {{count}}.",
+    "end": "{{name}} diletakkan di posisi {{position}} dari {{count}}.",
+    "cancel": "Pengurutan {{name}} dibatalkan.",
+    "reorderHint": "Seret Card untuk mengubah urutan; Spasi pada Card yang fokus mengangkatnya. Tersedia pada urutan Manual di tampilan Grid dan List."
   }
 }

@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Card, TableBody, TextBody } from '@/data/types';
 import { renderMarkdown } from '@/core/markdown';
@@ -22,6 +22,14 @@ export interface CardItemProps {
   onToggleCheck: (e: { shiftKey: boolean }) => void;
   menuItems: MenuItemSpec[];
   copyMenuItems: MenuItemSpec[];
+  /** Sortable wiring from useSortableItem; absent when the list cannot be reordered (sorted, masonry). */
+  sortable?: {
+    setNodeRef: (node: HTMLElement | null) => void;
+    style: CSSProperties;
+    listeners: Record<string, (e: React.SyntheticEvent) => void>;
+    activatorProps: Record<string, string | undefined>;
+    isDragging: boolean;
+  };
 }
 
 function TypeBadge({ type }: { type: Card['type'] }) {
@@ -80,7 +88,7 @@ export function TablePreview({ body, maxRows = 5 }: { body: TableBody; maxRows?:
   );
 }
 
-export const CardItem = memo(function CardItem({ card, selected, checked, selecting, view, onOpen, onCopy, onSelect, onToggleCheck, menuItems, copyMenuItems }: CardItemProps) {
+export const CardItem = memo(function CardItem({ card, selected, checked, selecting, view, onOpen, onCopy, onSelect, onToggleCheck, menuItems, copyMenuItems, sortable }: CardItemProps) {
   const { t } = useTranslation();
   const fmt = useFormat();
   const isText = card.type === 'text';
@@ -89,19 +97,32 @@ export const CardItem = memo(function CardItem({ card, selected, checked, select
   const dynamic = isText && hasDynamicContent(md);
   const list = view === 'list';
 
+  const drag = sortable?.listeners ?? {};
+  const compose =
+    <E extends React.SyntheticEvent>(mine: (e: E) => void, name: string) =>
+    (e: E) => {
+      mine(e);
+      if (!e.defaultPrevented) drag[name]?.(e);
+    };
+
   return (
     <article
+      ref={sortable?.setNodeRef}
+      style={sortable?.style}
       className={`card group/card ${list ? 'flex-row items-stretch' : ''}`}
       data-pinned={card.pinned ? 'true' : undefined}
       data-selected={selected ? 'true' : undefined}
       data-checked={checked ? 'true' : undefined}
+      data-dragging={sortable?.isDragging ? 'true' : undefined}
       data-card-id={card.id}
       tabIndex={0}
       aria-label={card.title || t('common.untitled')}
       aria-selected={checked}
+      {...(sortable?.activatorProps ?? {})}
       onFocus={onSelect}
       onDoubleClick={onOpen}
-      onMouseDown={(e) => {
+      onTouchStart={drag.onTouchStart}
+      onMouseDown={compose((e: React.MouseEvent<HTMLElement>) => {
         // Modifier clicks anywhere on the card toggle the selection (Shift extends the range).
         // Handled on mousedown: Chromium skips the click event when a modifier press also moves focus.
         if (e.button !== 0 || !(e.ctrlKey || e.metaKey || e.shiftKey)) return;
@@ -109,17 +130,18 @@ export const CardItem = memo(function CardItem({ card, selected, checked, select
         e.preventDefault();
         e.currentTarget.focus();
         onToggleCheck({ shiftKey: e.shiftKey });
-      }}
-      onKeyDown={(e) => {
+      }, 'onMouseDown')}
+      onKeyDown={compose((e: React.KeyboardEvent<HTMLElement>) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter') {
           e.preventDefault();
           onOpen();
-        } else if (e.key === ' ') {
+        } else if (e.key === ' ' && (e.ctrlKey || e.metaKey || e.shiftKey || !sortable)) {
+          // Space toggles the selection; with a sortable list plain Space is the keyboard drag handle.
           e.preventDefault();
           onToggleCheck({ shiftKey: e.shiftKey });
         }
-      }}
+      }, 'onKeyDown')}
     >
       <div className={`flex min-w-0 flex-1 flex-col ${list ? 'flex-row items-center gap-3 px-3 py-2' : ''}`}>
         <header className={`flex items-center gap-2 ${list ? 'w-[260px] shrink-0' : 'px-[var(--card-pad)] pt-2.5 pb-1.5'}`}>

@@ -264,6 +264,11 @@ kbd {
     @apply border-accent;
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
+  .card[data-dragging='true'],
+  [data-dragging='true'] {
+    cursor: grabbing;
+    box-shadow: var(--shadow);
+  }
   .card:focus-visible {
     outline: none;
     @apply border-accent;

@@ -7,6 +7,10 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton, Tooltip } from '@/components/ui/primitives';
 import { BoxDialog } from '@/components/dialogs/BoxDialog';
 import { modKey } from '@/hooks/format';
+import { verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { reorderBox } from '@/data/repo/boxes';
+import type { ReorderPlan } from '@/core/reorder';
+import { SortableList, useSortableItem } from '@/components/dnd/Sortable';
 
 export function boxInitial(name: string): string {
   return (name.trim()[0] ?? '?').toUpperCase();
@@ -26,12 +30,42 @@ export function BoxAvatar({ box, size = 38, active }: { box: BoxMeta; size?: num
   );
 }
 
+function RailBox({ box, index, active }: { box: BoxMeta; index: number; active: boolean }) {
+  const sortable = useSortableItem(box.id);
+  return (
+    <Tooltip label={`${box.name}${index < 9 ? ` (${modKey}+${index + 1})` : ''}`} side="right">
+      <Link
+        ref={sortable.setNodeRef}
+        style={sortable.style}
+        to="/b/$boxId"
+        params={{ boxId: box.id }}
+        className="relative rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        aria-label={box.name}
+        aria-current={active ? 'page' : undefined}
+        data-dragging={sortable.isDragging ? 'true' : undefined}
+        {...sortable.activatorProps}
+        {...sortable.listeners}
+      >
+        <BoxAvatar box={box} active={active} />
+        {box.cardCount > 0 ? (
+          <span className="absolute -top-1 -right-1 rounded-full border border-line-strong bg-surface2 px-1 text-[9px] leading-[14px] font-semibold text-muted" aria-hidden="true">
+            {box.cardCount > 99 ? '99+' : box.cardCount}
+          </span>
+        ) : null}
+      </Link>
+    </Tooltip>
+  );
+}
+
 export function Rail({ activeBoxId }: { activeBoxId?: string }) {
   const { t } = useTranslation();
   const boxes = useBoxes();
   const counts = useCounts();
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const onReorder = async (plan: ReorderPlan<BoxMeta>) => {
+    await reorderBox(plan.activeId, plan.afterId, plan.beforeId);
+  };
 
   return (
     <nav aria-label={t('shell.boxes')} className="flex h-full w-[var(--shell-rail)] flex-col items-center gap-1.5 border-r border-line bg-surface/60 py-2">
@@ -39,18 +73,9 @@ export function Rail({ activeBoxId }: { activeBoxId?: string }) {
         <img src="/logo.svg" alt="" width="26" height="34" />
       </Link>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2 [scrollbar-width:none]">
-        {boxes?.map((box, i) => (
-          <Tooltip key={box.id} label={`${box.name}${i < 9 ? ` (${modKey}+${i + 1})` : ''}`} side="right">
-            <Link to="/b/$boxId" params={{ boxId: box.id }} className="relative rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={box.name} aria-current={box.id === activeBoxId ? 'page' : undefined}>
-              <BoxAvatar box={box} active={box.id === activeBoxId} />
-              {box.cardCount > 0 ? (
-                <span className="absolute -top-1 -right-1 rounded-full border border-line-strong bg-surface2 px-1 text-[9px] leading-[14px] font-semibold text-muted" aria-hidden="true">
-                  {box.cardCount > 99 ? '99+' : box.cardCount}
-                </span>
-              ) : null}
-            </Link>
-          </Tooltip>
-        ))}
+        <SortableList items={boxes ?? []} label={(b) => b.name} onReorder={onReorder} strategy={verticalListSortingStrategy}>
+          {(list) => list.map((box, i) => <RailBox key={box.id} box={box} index={i} active={box.id === activeBoxId} />)}
+        </SortableList>
         <Tooltip label={t('shell.newBox')} side="right">
           <button type="button" onClick={() => setDialogOpen(true)} className="flex h-[38px] w-[38px] items-center justify-center rounded-[10px] border border-dashed border-line-strong text-dim hover:border-accent hover:text-accent" aria-label={t('shell.newBox')}>
             <Icon name="plus" size={18} />

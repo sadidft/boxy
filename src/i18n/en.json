@@ -610,5 +610,13 @@
     "toBox": "Box",
     "pickTab": "Choose the Tab that receives the Cards.",
     "noTabs": "{{box}} has no Tabs yet."
+  },
+  "dnd": {
+    "instructions": "To reorder, press Space to pick up, move with the arrow keys, press Space again to drop or Escape to cancel. Dragging with the mouse or a long press on touch also works.",
+    "start": "{{name}} picked up, position {{position}} of {{count}}.",
+    "over": "{{name}} is over position {{position}} of {{count}}.",
+    "end": "{{name}} dropped at position {{position}} of {{count}}.",
+    "cancel": "Reordering of {{name}} cancelled.",
+    "reorderHint": "Drag Cards to reorder them; Space on a focused Card picks it up. Available with the Manual sort in Grid and List."
   }
 }

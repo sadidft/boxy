@@ -11,8 +11,17 @@ import type { CopyFormat } from '@/core/copy';
 import { markdownToPlain } from '@/core/markdown';
 import { hasDynamicContent } from '@/core/template';
 import { Button, EmptyState, type MenuItemSpec } from '@/components/ui/primitives';
-import { CardItem } from './CardItem';
+import { rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import type { ReorderPlan } from '@/core/reorder';
+import { SortableList, useSortableItem } from '@/components/dnd/Sortable';
+import { CardItem, type CardItemProps } from './CardItem';
 import { BulkBar } from './BulkBar';
+
+/** CardItem with the sortable wiring attached; a separate component so hooks run per card. */
+function SortableCard(props: Omit<CardItemProps, 'sortable'>) {
+  const sortable = useSortableItem(props.card.id);
+  return <CardItem {...props} sortable={sortable} />;
+}
 
 export interface CardGridProps {
   box: BoxMeta;
@@ -186,15 +195,10 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
     return () => window.removeEventListener('keydown', onKey);
   }, [selecting, clearSelection]);
 
-  const rows = useMemo(() => {
-    if (view === 'masonry') return [];
-    const out: Card[][] = [];
-    for (let i = 0; i < visible.length; i += cols) out.push(visible.slice(i, i + cols));
-    return out;
-  }, [visible, cols, view]);
+  const rowCount = view === 'masonry' ? 0 : Math.ceil(visible.length / cols);
 
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: rowCount,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => (view === 'list' ? 52 : 300),
     overscan: 4,
@@ -340,8 +344,12 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
     [copyNow, t],
   );
 
+  // While a card is picked up with the keyboard, the arrows belong to the drag, not to the roving focus.
+  const draggingRef = useRef(false);
+
   // Roving keyboard navigation between cards.
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (draggingRef.current) return;
     const target = e.target as HTMLElement;
     if (
       (e.ctrlKey || e.metaKey) &&
@@ -392,22 +400,68 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
     });
   };
 
-  const renderCard = (card: Card) => (
-    <CardItem
-      key={card.id}
-      card={card}
-      selected={card.id === selectedId}
-      checked={selectedIds.has(card.id)}
-      selecting={selecting}
-      view={view}
-      onOpen={() => onOpen(card.id)}
-      onCopy={() => void copyNow(card)}
-      onSelect={() => select(card.id)}
-      onToggleCheck={(e) => toggleCheck(card.id, e)}
-      menuItems={menuFor(card)}
-      copyMenuItems={copyMenuFor(card)}
-    />
+  // Pointer and keyboard reordering: only in the order the store keeps (manual sort) and outside masonry,
+  // whose column balancing does not follow the list order. Filters and search keep it available: the
+  // neighbours come from the visible list and the new key is written between them.
+  const sortable = sort === 'manual' && view !== 'masonry';
+  const persistReorder = useCallback(
+    async (plan: ReorderPlan<Card>) => {
+      try {
+        await moveCard(box.id, plan.activeId, tab.id, plan.afterId, plan.beforeId);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : t('errors.generic'), { kind: 'error' });
+      }
+    },
+    [box.id, tab.id, t],
   );
+
+  // Rows follow the list handed in (the optimistic order while a drop is being written).
+  const renderRows = (list: Card[]) => (
+    <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
+      {virtualizer.getVirtualItems().map((vi) => {
+        const row = list.slice(vi.index * cols, vi.index * cols + cols);
+        return (
+          <div
+            key={vi.key}
+            data-index={vi.index}
+            ref={virtualizer.measureElement}
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: '100%',
+              transform: `translateY(${vi.start}px)`,
+              paddingBottom: 'var(--card-gap)',
+            }}
+          >
+            <div
+              className={view === 'list' ? 'flex flex-col gap-1.5' : 'grid gap-[var(--card-gap)]'}
+              style={view === 'list' ? undefined : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+            >
+              {row.map(renderCard)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const renderCard = (card: Card) => {
+    const props: Omit<CardItemProps, 'sortable'> = {
+      card,
+      selected: card.id === selectedId,
+      checked: selectedIds.has(card.id),
+      selecting,
+      view,
+      onOpen: () => onOpen(card.id),
+      onCopy: () => void copyNow(card),
+      onSelect: () => select(card.id),
+      onToggleCheck: (e) => toggleCheck(card.id, e),
+      menuItems: menuFor(card),
+      copyMenuItems: copyMenuFor(card),
+    };
+    return sortable ? <SortableCard key={card.id} {...props} /> : <CardItem key={card.id} {...props} />;
+  };
 
   const bulkBar = selecting ? (
     <BulkBar
@@ -481,34 +535,20 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
               </div>
             ) : null}
           </div>
+        ) : sortable ? (
+          <SortableList
+            items={visible}
+            label={(c) => c.title || t('common.untitled')}
+            onReorder={persistReorder}
+            strategy={view === 'list' ? verticalListSortingStrategy : rectSortingStrategy}
+            onActiveChange={(id) => {
+              draggingRef.current = id !== null;
+            }}
+          >
+            {(list) => renderRows(list)}
+          </SortableList>
         ) : (
-          <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
-            {virtualizer.getVirtualItems().map((vi) => {
-              const row = rows[vi.index]!;
-              return (
-                <div
-                  key={vi.key}
-                  data-index={vi.index}
-                  ref={virtualizer.measureElement}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    width: '100%',
-                    transform: `translateY(${vi.start}px)`,
-                    paddingBottom: 'var(--card-gap)',
-                  }}
-                >
-                  <div
-                    className={view === 'list' ? 'flex flex-col gap-1.5' : 'grid gap-[var(--card-gap)]'}
-                    style={view === 'list' ? undefined : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-                  >
-                    {row.map(renderCard)}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          renderRows(visible)
         )}
       </div>
     </div>
