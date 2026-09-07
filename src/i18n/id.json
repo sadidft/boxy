@@ -241,7 +241,18 @@
     "historyEmpty": "Versi lama Card ini akan muncul di sini.",
     "restoreVersion": "Pulihkan versi ini",
     "versionRestored": "Versi dipulihkan",
-    "saveVersion": "Simpan versi sekarang"
+    "saveVersion": "Simpan versi sekarang",
+    "historyHint": "Disimpan saat kamu berhenti mengetik satu menit. Terpisah dari Undo.",
+    "historySame": "Sama persis dengan isi sekarang.",
+    "versionSaved": "Versi disimpan",
+    "diffRemoved": "dihapus",
+    "diffAdded": "ditambah",
+    "reason": {
+      "auto": "otomatis",
+      "manual": "disimpan",
+      "restore": "sebelum pulih",
+      "import": "impor"
+    }
   },
   "settings": {
     "title": "Pengaturan",
@@ -356,7 +367,10 @@
     "resetDesc": "Menghapus semua Box, Card, pengaturan, dan snapshot dari perangkat ini. Ekspor dulu.",
     "resetButton": "Hapus semuanya",
     "resetConfirm": "Ketik DELETE untuk konfirmasi",
-    "resetDone": "Semua data telah dihapus."
+    "resetDone": "Semua data telah dihapus.",
+    "historyRow_one": "{{count}} versi Card tersimpan",
+    "historyRow_other": "{{count}} versi Card tersimpan",
+    "historyHint": "{{size}} riwayat. Maksimal {{max}} versi per Card; dihapus bersama Card saat Trash dikosongkan."
   },
   "import": {
     "title": "Impor",

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTrash } from '@/hooks/data';
 import { useFormat } from '@/hooks/format';
-import { purge, restore, TRASH_RETENTION_MS } from '@/data/repo/trash';
-import { getDB } from '@/data/db';
+import { emptyTrash, purge, restore, TRASH_RETENTION_MS } from '@/data/repo/trash';
 import { toast } from '@/app/ui-store';
 import type { TrashItem } from '@/data/types';
 import { Icon } from '@/components/ui/Icon';
@@ -35,7 +34,7 @@ export function TrashPage() {
   };
 
   const emptyAll = async () => {
-    await getDB().trash.clear();
+    await emptyTrash();
     setConfirmAll(false);
     toast(t('trash.deleted'));
   };

@@ -6,7 +6,8 @@ import { bodyToY } from '../codec';
 import { canonical, isBoxyFormat2, sha256, type BoxyExport } from '../export/json';
 import { destroyDocStorage } from '../ydoc';
 import { listBoxes } from '../repo/boxes';
-import type { Card, MigrationLog, Tab } from '../types';
+import { compactRevisions } from '../repo/revisions';
+import type { Card, MigrationLog, Revision, Tab } from '../types';
 
 export interface ImportPreview {
   format: 'boxy-2';
@@ -38,6 +39,7 @@ export async function applyBoxyImport(exp: BoxyExport, mode: 'merge' | 'replace'
     const current = await listBoxes();
     for (const b of current) {
       await db.cards_index.where('boxId').equals(b.id).delete();
+      await db.revisions.where('boxId').equals(b.id).delete();
       await db.boxes.delete(b.id);
       await destroyDocStorage(b.id);
     }
@@ -118,6 +120,7 @@ export async function applyBoxyImport(exp: BoxyExport, mode: 'merge' | 'replace'
     });
     await flushProjections(b.id);
   }
+  await importRevisions(exp.revisions ?? [], exp.cards as Card[]);
   for (const g of exp.globals ?? []) await db.globals.put({ key: g.key, value: g.value, updatedAt: Date.now() });
   for (const c of exp.counters ?? []) await db.counters.put({ name: c.name, value: c.value, pad: c.pad, updatedAt: Date.now() });
 
@@ -131,4 +134,21 @@ export async function applyBoxyImport(exp: BoxyExport, mode: 'merge' | 'replace'
   };
   await db.migrations.put(log);
   return log;
+}
+
+/**
+ * Restores version history shipped with the file. Only revisions of cards present in the file (and now in the
+ * store) are taken; ones already known (same id) are left alone, so re-importing a backup does not duplicate them.
+ */
+async function importRevisions(rows: Revision[], cards: Card[]): Promise<number> {
+  if (!rows.length) return 0;
+  const db = getDB();
+  // Cards the file mentions that actually made it into the store (merge can skip stale ones or ones without a tab).
+  const present = new Map<string, string>();
+  for (const row of await db.cards_index.where('id').anyOf(cards.map((c) => c.id)).toArray()) present.set(row.id, row.boxId);
+  const known = new Set((await db.revisions.where('id').anyOf(rows.map((r) => r.id)).primaryKeys()) as string[]);
+  const fresh = rows.filter((r) => present.has(r.cardId) && !known.has(r.id)).map((r) => ({ ...r, boxId: present.get(r.cardId)! }));
+  if (fresh.length) await db.revisions.bulkPut(fresh);
+  for (const cardId of new Set(fresh.map((r) => r.cardId))) await compactRevisions(cardId);
+  return fresh.length;
 }

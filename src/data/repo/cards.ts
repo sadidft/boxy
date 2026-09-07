@@ -7,6 +7,7 @@ import { flushProjections, readBox, withBox } from '../store';
 import { bodyToY, cardFromY } from '../codec';
 import { labelColors } from '@/styles/tokens';
 import { BoxyError, type BoxId, type Card, type CardBody, type CardId, type CardType, type TabId, type TableBody, type TextBody } from '../types';
+import { snapshotRevision } from './revisions';
 
 export const tableBodySchema = z.object({
   columns: z.array(z.object({ id: z.string(), name: z.string(), type: z.enum(['text', 'number', 'date', 'time', 'formula']).default('text'), order: z.string(), width: z.number().optional() })),
@@ -112,11 +113,18 @@ export async function createCard(boxId: BoxId, tabId: TabId, input: NewCard): Pr
   return id;
 }
 
-export async function updateCard(boxId: BoxId, cardId: CardId, patch: CardPatch): Promise<void> {
+export interface UpdateOptions {
+  /** Skip the automatic revision (used by restore, which records its own). */
+  noRevision?: boolean;
+}
+
+export async function updateCard(boxId: BoxId, cardId: CardId, patch: CardPatch, opts: UpdateOptions = {}): Promise<void> {
   const parsed = cardPatchSchema.parse(patch);
-  await withBox(boxId, (doc) => {
+  const previous = await withBox(boxId, (doc) => {
     const cm = cardsMap(doc).get(cardId);
     if (!cm) throw new BoxyError('NotFound', `Card ${cardId} not found`);
+    const contentChanges = parsed.body !== undefined || parsed.title !== undefined;
+    const before = contentChanges ? cardFromY(boxId, cm) : null;
     if (parsed.title !== undefined) cm.set('title', parsed.title);
     if (parsed.tags !== undefined) {
       const tags = new Y.Array<string>();
@@ -142,7 +150,33 @@ export async function updateCard(boxId: BoxId, cardId: CardId, patch: CardPatch)
       cm.set('rev', Number(cm.get('rev') ?? 0) + 1);
     }
     cm.set('updatedAt', Date.now());
+    if (!before) return null;
+    const after = cardFromY(boxId, cm);
+    const changed = before.title !== after.title || JSON.stringify(before.body) !== JSON.stringify(after.body);
+    return changed ? before : null;
   });
+  if (previous && !opts.noRevision) await snapshotRevision(previous, previous.title, previous.body, { reason: 'auto' });
+}
+
+/** Writes a stored revision back into the card. The replaced content is kept as a `restore` revision. */
+export async function restoreRevision(boxId: BoxId, cardId: CardId, revisionId: string): Promise<void> {
+  const db = getDB();
+  const rev = await db.revisions.get(revisionId);
+  if (!rev || rev.cardId !== cardId) throw new BoxyError('NotFound', `Revision ${revisionId} not found`);
+  const card = await getCard(boxId, cardId);
+  if (!card) throw new BoxyError('NotFound', `Card ${cardId} not found`);
+  const isText = 'md' in rev.body;
+  if ((card.type === 'text') !== isText) throw new BoxyError('Validation', 'The revision does not match the card type');
+  await snapshotRevision(card, card.title, card.body, { reason: 'restore', force: true });
+  await updateCard(boxId, cardId, { title: rev.title, body: rev.body }, { noRevision: true });
+}
+
+/** Stores the current content as a named point in history, ignoring the one-per-minute rule. */
+export async function saveVersion(boxId: BoxId, cardId: CardId): Promise<boolean> {
+  const card = await getCard(boxId, cardId);
+  if (!card) throw new BoxyError('NotFound', `Card ${cardId} not found`);
+  const stored = await snapshotRevision(card, card.title, card.body, { reason: 'manual', force: true });
+  return Boolean(stored);
 }
 
 /** Replaces the markdown body with a minimal diff so Y.Text history stays small and undo stays granular. */

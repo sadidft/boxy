@@ -246,7 +246,18 @@
     "historyEmpty": "Older versions of this Card will appear here.",
     "restoreVersion": "Restore this version",
     "versionRestored": "Version restored",
-    "saveVersion": "Save a version now"
+    "saveVersion": "Save a version now",
+    "historyHint": "Kept when you stop typing for a minute. Separate from Undo.",
+    "historySame": "Identical to the current content.",
+    "versionSaved": "Version saved",
+    "diffRemoved": "removed",
+    "diffAdded": "added",
+    "reason": {
+      "auto": "auto",
+      "manual": "saved",
+      "restore": "before restore",
+      "import": "import"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -361,7 +372,10 @@
     "resetDesc": "Removes every Box, Card, setting and snapshot from this device. Export first.",
     "resetButton": "Delete everything",
     "resetConfirm": "Type DELETE to confirm",
-    "resetDone": "Everything was removed."
+    "resetDone": "Everything was removed.",
+    "historyRow_one": "{{count}} Card version kept",
+    "historyRow_other": "{{count}} Card versions kept",
+    "historyHint": "{{size}} of history. Up to {{max}} versions per Card; removed together with the Card when Trash is emptied."
   },
   "import": {
     "title": "Import",

@@ -5,6 +5,7 @@ import { restoreBoxFromSnapshot } from './boxes';
 import { insertCardRaw } from './cards';
 import type { BoxMeta, Card, Tab, TrashItem } from '../types';
 import { BoxyError } from '../types';
+import { deleteRevisionsOfBox, deleteRevisionsOfCards } from './revisions';
 
 export const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -14,13 +15,30 @@ export async function listTrash(): Promise<TrashItem[]> {
 
 export async function purgeExpired(now = Date.now()): Promise<number> {
   const db = getDB();
-  const expired = await db.trash.where('deletedAt').below(now - TRASH_RETENTION_MS).primaryKeys();
-  if (expired.length) await db.trash.bulkDelete(expired);
+  const expired = await db.trash.where('deletedAt').below(now - TRASH_RETENTION_MS).toArray();
+  for (const item of expired) await purge(item.id);
   return expired.length;
 }
 
+/** Version history of an item leaves with it: revisions are removed only when the Trash entry is purged. */
+async function dropRevisions(item: TrashItem): Promise<void> {
+  if (item.entity === 'box') await deleteRevisionsOfBox(item.boxId);
+  else if (item.entity === 'tab') await deleteRevisionsOfCards(((item.payload as { cards?: Card[] }).cards ?? []).map((c) => c.id));
+  else await deleteRevisionsOfCards([item.entityId]);
+}
+
 export async function purge(trashId: string): Promise<void> {
-  await getDB().trash.delete(trashId);
+  const db = getDB();
+  const item = await db.trash.get(trashId);
+  if (!item) return;
+  await dropRevisions(item);
+  await db.trash.delete(trashId);
+}
+
+export async function emptyTrash(): Promise<number> {
+  const items = await getDB().trash.toArray();
+  for (const item of items) await purge(item.id);
+  return items.length;
 }
 
 export async function restore(trashId: string): Promise<void> {

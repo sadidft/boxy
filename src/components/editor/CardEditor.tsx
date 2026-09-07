@@ -11,6 +11,7 @@ import { useFormat } from '@/hooks/format';
 import { Icon } from '@/components/ui/Icon';
 import { Button, IconButton, Menu, Tooltip, type MenuItemSpec } from '@/components/ui/primitives';
 import { TableEditor } from './TableEditor';
+import { HistoryPanel } from './HistoryPanel';
 
 const AUTOSAVE_MS = 500;
 
@@ -54,7 +55,7 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
   const { t } = useTranslation();
   const fmt = useFormat();
   const [draft, setDraft] = useState<Draft>(() => draftOf(card));
-  const [mode, setMode] = useState<'write' | 'preview'>('write');
+  const [mode, setMode] = useState<'write' | 'preview' | 'history'>('write');
   const [status, setStatus] = useState<'saved' | 'dirty' | 'saving'>('saved');
   const [tagInput, setTagInput] = useState('');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,6 +73,16 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
     setStatus('saved');
     setMode('write');
   }, [card.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Adopt content written by someone else (history restore, undo, another tab) when there is no unsaved draft.
+  useEffect(() => {
+    if (status !== 'saved') return;
+    const d = draftOf(card);
+    const prev = lastSaved.current;
+    if (d.title === prev.title && d.md === prev.md && d.tags.join('\u0000') === prev.tags.join('\u0000') && JSON.stringify(d.table) === JSON.stringify(prev.table)) return;
+    setDraft(d);
+    lastSaved.current = d;
+  }, [card, status]);
 
   const persist = useCallback(async () => {
     const d = latest.current;
@@ -189,7 +200,26 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
         <input className="w-full bg-transparent text-[1.15em] font-semibold outline-none placeholder:text-dim" value={draft.title} onChange={(e) => change({ title: e.target.value })} placeholder={t('editor.titlePlaceholder')} aria-label={t('editor.titlePlaceholder')} maxLength={200} />
 
-        {card.type === 'text' ? (
+        {mode === 'history' ? (
+          <>
+            <div className="flex flex-wrap items-center gap-1">
+              <div className="seg">
+                <button type="button" aria-pressed={false} onClick={() => setMode('write')}>
+                  <Icon name="pencil" size={13} /> {t('editor.write')}
+                </button>
+                {card.type === 'text' ? (
+                  <button type="button" aria-pressed={false} onClick={() => setMode('preview')}>
+                    <Icon name="eye" size={13} /> {t('editor.preview')}
+                  </button>
+                ) : null}
+                <button type="button" aria-pressed={true} onClick={() => setMode('history')}>
+                  <Icon name="history" size={13} /> {t('editor.history')}
+                </button>
+              </div>
+            </div>
+            <HistoryPanel card={card} currentTitle={draft.title} currentBody={card.type === 'text' ? { md: draft.md } : draft.table} onRestored={() => setMode('write')} />
+          </>
+        ) : card.type === 'text' ? (
           <>
             <div className="flex flex-wrap items-center gap-1">
               <div className="seg">
@@ -198,6 +228,9 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
                 </button>
                 <button type="button" aria-pressed={mode === 'preview'} onClick={() => setMode('preview')}>
                   <Icon name="eye" size={13} /> {t('editor.preview')}
+                </button>
+                <button type="button" aria-pressed={false} onClick={() => void flush().then(() => setMode('history'))}>
+                  <Icon name="history" size={13} /> {t('editor.history')}
                 </button>
               </div>
               <Menu
@@ -255,7 +288,19 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
             ) : null}
           </>
         ) : (
-          <TableEditor value={draft.table} onChange={(table) => change({ table })} />
+          <>
+            <div className="flex flex-wrap items-center gap-1">
+              <div className="seg">
+                <button type="button" aria-pressed={true} onClick={() => setMode('write')}>
+                  <Icon name="pencil" size={13} /> {t('editor.write')}
+                </button>
+                <button type="button" aria-pressed={false} onClick={() => void flush().then(() => setMode('history'))}>
+                  <Icon name="history" size={13} /> {t('editor.history')}
+                </button>
+              </div>
+            </div>
+            <TableEditor value={draft.table} onChange={(table) => change({ table })} />
+          </>
         )}
 
         <div>

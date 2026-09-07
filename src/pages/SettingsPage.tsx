@@ -7,6 +7,7 @@ import { usePwa, storageEstimate } from '@/app/pwa';
 import { downloadSnapshot, exportAll, exportBox, listSnapshots, snapshotNow } from '@/app/backup';
 import { toast } from '@/app/ui-store';
 import { getDB } from '@/data/db';
+import { revisionStats } from '@/data/repo/revisions';
 import { useBoxes, useCounts } from '@/hooks/data';
 import { useFormat, modKey } from '@/hooks/format';
 import { labelColors, labelHex } from '@/styles/tokens';
@@ -164,6 +165,7 @@ function Storage() {
   const [estimate, setEstimate] = useState<{ usage: number; quota: number } | null>(null);
   const snapshots = useLiveQuery(() => listSnapshots(), []);
   const handoff = useLiveQuery(() => getDB().handoff.where('imported').equals(0).count(), []);
+  const revisions = useLiveQuery(() => revisionStats(), []);
   const [resetOpen, setResetOpen] = useState(false);
   useEffect(() => {
     void storageEstimate().then(setEstimate);
@@ -199,6 +201,9 @@ function Storage() {
           <Link to="/trash" className="btn btn-sm">
             {t('storage.openTrash')}
           </Link>
+        </Row>
+        <Row label={t('storage.historyRow', { count: revisions?.count ?? 0 })} hint={t('storage.historyHint', { size: fmt.bytes(revisions?.bytes ?? 0), max: 20 })}>
+          <Icon name="history" size={18} className="text-muted" />
         </Row>
       </Section>
       <Section title={t('storage.backupTitle')}>

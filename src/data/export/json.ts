@@ -5,7 +5,7 @@ import { listTabs } from '../repo/tabs';
 import { listCards } from '../repo/cards';
 import { loadSettings } from '../repo/settings';
 import { flushProjections } from '../store';
-import type { BoxId, BoxMeta, Card, Tab } from '../types';
+import type { BoxId, BoxMeta, Card, Revision, Tab } from '../types';
 
 
 /** Boxy export format 2. */
@@ -17,6 +17,8 @@ export interface BoxyExport {
   boxes: Omit<BoxMeta, 'cardCount' | 'tabCount'>[];
   tabs: Tab[];
   cards: Card[];
+  /** Version history of the exported cards (absent in files written before history existed). */
+  revisions?: Revision[];
 }
 
 const exportSchema = z.object({
@@ -27,6 +29,7 @@ const exportSchema = z.object({
   boxes: z.array(z.any()),
   tabs: z.array(z.any()),
   cards: z.array(z.any()),
+  revisions: z.array(z.any()).optional(),
 });
 
 export function isBoxyFormat2(data: unknown): data is BoxyExport {
@@ -39,10 +42,13 @@ export async function buildExport(kind: 'full' | 'box', boxId?: BoxId): Promise<
   const boxes = (await listBoxes()).filter((b) => (kind === 'full' ? true : b.id === boxId));
   const tabs: Tab[] = [];
   const cards: Card[] = [];
+  const revisions: Revision[] = [];
   for (const b of boxes) {
     tabs.push(...(await listTabs(b.id)));
     cards.push(...(await listCards(b.id)));
+    revisions.push(...(await db.revisions.where('boxId').equals(b.id).toArray()));
   }
+  revisions.sort((a, b) => a.cardId.localeCompare(b.cardId) || a.rev - b.rev);
   const settings = kind === 'full' ? ((await loadSettings()) as unknown as Record<string, unknown>) : undefined;
   const exp: BoxyExport = {
     _meta: { app: 'Boxy', format: 2, kind, exportedAt: new Date().toISOString(), build: typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev' },
@@ -52,6 +58,7 @@ export async function buildExport(kind: 'full' | 'box', boxId?: BoxId): Promise<
     boxes: boxes.map(({ cardCount: _c, tabCount: _t, ...rest }) => rest),
     tabs,
     cards,
+    ...(revisions.length ? { revisions } : {}),
   };
   exp._meta.sha256 = await sha256(canonical(exp));
   return exp;
