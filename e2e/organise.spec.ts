@@ -154,6 +154,9 @@ test.describe('organise', () => {
     // "is over" is announced once the drop targets are measured; only then can an arrow move the card.
     const live = page.locator('[id^=DndLiveRegion]').filter({ hasText: /./ });
     await expect(live).toContainText(/is over position 2 of 4/);
+    // dnd-kit attaches the keyboard listener in a setTimeout after pick-up; Chromium runs input ahead of
+    // timers, so a key sent within a few ms could land first. A timer queued now runs after that one.
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 0)));
     await page.keyboard.press('ArrowRight');
     await expect(live).toContainText(/is over position 3 of 4/);
     await page.keyboard.press('Space');
@@ -187,5 +190,67 @@ test.describe('organise', () => {
     await expect.poll(names).toEqual([order[1], order[0], ...order.slice(2)]);
     await page.reload();
     await expect.poll(names).toEqual([order[1], order[0], ...order.slice(2)]);
+  });
+
+  test('a search with operators becomes a Smart Tab that follows its query and validates edits', async ({ page }) => {
+    await expect(cards(page)).toHaveCount(4);
+    const search = page.getByRole('searchbox', { name: /Search/ });
+    await search.fill('#email -is:pinned sort:title');
+    await expect
+      .poll(() => titles(page))
+      .toEqual(['Follow up after no reply', 'Polite decline', 'Reschedule a meeting']);
+
+    await page.getByRole('button', { name: /Save as Smart Tab/ }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: /New Smart Tab/ })).toBeVisible();
+    await expect(dialog.getByRole('textbox', { name: /^Query$/ })).toHaveValue('#email -is:pinned sort:title');
+    await expect(dialog.getByText(/3 Cards/)).toBeVisible();
+    await dialog.getByPlaceholder(/Most copied/).fill('Email drafts');
+    await dialog.getByRole('button', { name: /^Create$/ }).click();
+    await expect(dialog).toBeHidden();
+
+    // The new tab is active, lists the matches in query order and cannot be reordered by hand.
+    const smartTab = tabLink(page, /Email drafts/);
+    await expect(smartTab).toHaveAttribute('aria-current', 'page');
+    await expect(smartTab).toContainText('3');
+    await expect
+      .poll(() => titles(page))
+      .toEqual(['Follow up after no reply', 'Polite decline', 'Reschedule a meeting']);
+    await expect(search).toHaveAttribute('placeholder', /Smart Tab/);
+    await expect(cards(page).first()).not.toHaveAttribute('aria-roledescription', /.+/);
+
+    // A card made here starts with the tag of the query, so it shows up in the Smart Tab right away.
+    await page.getByRole('button', { name: 'New', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Text$/ }).click();
+    await page.waitForURL('**/c/**');
+    await expect(page.locator('aside')).toContainText('email');
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(() => titles(page))
+      .toEqual(['Untitled', 'Follow up after no reply', 'Polite decline', 'Reschedule a meeting']);
+    await expect(tabLink(page, /Replies/)).toContainText('5');
+
+    // Editing the query: errors block saving, a valid query is applied at once and survives a reload.
+    await smartTab.dblclick();
+    await expect(dialog.getByRole('heading', { name: /Edit Smart Tab/ })).toBeVisible();
+    const query = dialog.getByRole('textbox', { name: /^Query$/ });
+    await query.fill('type:code');
+    await expect(dialog.getByText(/not a known value/)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: /^Save$/ })).toBeDisabled();
+    await query.fill('is:pinned');
+    await expect(dialog.getByText(/Query looks good/)).toBeVisible();
+    await dialog.getByRole('button', { name: /^Save$/ }).click();
+    // The dialog closes once the write has resolved, which includes the IndexedDB commit; a reload is safe then.
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => titles(page)).toEqual(['Thanks, received']);
+    await page.reload();
+    await expect.poll(() => titles(page)).toEqual(['Thanks, received']);
+
+    // Move targets never include a Smart Tab (it owns no cards).
+    await cards(page).first().hover();
+    await cards(page).first().getByRole('button', { name: /More/ }).click();
+    await page.getByRole('menuitem', { name: /^Move to Tab/ }).hover();
+    await expect(page.getByRole('menuitem', { name: /Email drafts/ })).toHaveCount(0);
+    await page.keyboard.press('Escape');
   });
 });

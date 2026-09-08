@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate } from '@tanstack/react-router';
 import type { Card } from '@/data/types';
 import { createCard } from '@/data/repo/cards';
+import { isSmartTab } from '@/data/repo/tabs';
+import { applyQuery, fromCard, parseQuery, smartDefaults } from '@/core/query';
 import { useBox, useCards, useTabs } from '@/hooks/data';
 import { useSettings } from '@/app/settings-store';
 import { useUI, type FilterMode, type SortMode } from '@/app/ui-store';
@@ -28,7 +30,7 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
   const update = useSettings((s) => s.update);
   const shell = useShell();
   const isMobile = useMediaQuery('(max-width: 639px)');
-  const [tabDialog, setTabDialog] = useState(false);
+  const [tabDialog, setTabDialog] = useState<{ open: boolean; initialQuery?: string; edit?: boolean }>({ open: false });
   const [boxDialog, setBoxDialog] = useState(false);
   const sort = useUI((s) => s.sort);
   const setSort = useUI((s) => s.setSort);
@@ -45,7 +47,23 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
     return tabs.find((x) => x.id === last) ?? tabs[0] ?? null;
   }, [tabs, tabId, settings.lastTabByBox, boxId]);
 
-  const cards = useCards(boxId, activeTab?.id);
+  const smart = isSmartTab(activeTab);
+  // A Smart Tab reads every card of the box and keeps the ones its query selects, in its own order.
+  const allCards = useCards(boxId, activeTab ? (smart ? '*' : activeTab.id) : undefined);
+  const cards = useMemo(() => {
+    if (!allCards || !activeTab || !smart) return allCards;
+    const manualTabs = (tabs ?? []).filter((x) => !isSmartTab(x));
+    return applyQuery(allCards, parseQuery(activeTab.smartQuery ?? ''), { now: Date.now(), tabs: manualTabs, scope: 'box' }, fromCard);
+  }, [allCards, activeTab, smart, tabs]);
+  // The manual tab that receives new cards while a Smart Tab is open: the one its query names, else the first.
+  const homeTab = useMemo(() => {
+    if (!tabs) return null;
+    const manual = tabs.filter((x) => !isSmartTab(x));
+    if (!activeTab) return manual[0] ?? null;
+    if (!smart) return activeTab;
+    const wanted = smartDefaults(parseQuery(activeTab.smartQuery ?? '')).tab;
+    return (wanted ? manual.find((x) => x.id === wanted || x.name.toLowerCase() === wanted) : undefined) ?? manual[0] ?? null;
+  }, [tabs, activeTab, smart]);
 
   // Remember position.
   useEffect(() => {
@@ -72,14 +90,24 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
 
   const newCard = useCallback(
     async (type: 'text' | 'table' = 'text') => {
-      if (!activeTab) {
-        setTabDialog(true);
+      if (!homeTab) {
+        setTabDialog({ open: true });
         return;
       }
-      const id = await createCard(boxId, activeTab.id, { type, title: '', body: type === 'text' ? { md: '' } : { columns: [], rows: [], footer: {} } });
+      // Inside a Smart Tab the new card starts with what the query asks for, so it appears where it was made.
+      const defaults = smart && activeTab ? smartDefaults(parseQuery(activeTab.smartQuery ?? '')) : null;
+      const kind = defaults?.type ?? type;
+      const id = await createCard(boxId, homeTab.id, {
+        type: kind,
+        title: '',
+        body: kind === 'text' ? { md: '' } : { columns: [], rows: [], footer: {} },
+        tags: defaults?.tags ?? [],
+        pinned: defaults?.pinned ?? false,
+        label: defaults?.label,
+      });
       openCard(id);
     },
-    [activeTab, boxId, openCard],
+    [homeTab, smart, activeTab, boxId, openCard],
   );
 
   useEffect(() => {
@@ -90,8 +118,8 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
   // Paste anywhere in the grid (or the palette command) creates a card; the palette can also ask for a new tab.
   useEffect(() => {
     const fromText = (text: string) => {
-      if (!activeTab || !text.trim()) return;
-      void createCardFromText(boxId, activeTab.id, text).then((id) => {
+      if (!homeTab || !text.trim()) return;
+      void createCardFromText(boxId, homeTab.id, text).then((id) => {
         useUI.getState().toast({ message: t('shell.pasteCreated'), kind: 'success', action: { label: t('common.open'), onClick: () => openCard(id) } });
       });
     };
@@ -105,16 +133,19 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
       fromText(text);
     };
     const onCommandPaste = (e: Event) => fromText(String((e as CustomEvent<string>).detail ?? ''));
-    const onNewTab = () => setTabDialog(true);
+    const onNewTab = () => setTabDialog({ open: true });
+    const onSmartTab = (e: Event) => setTabDialog({ open: true, initialQuery: String((e as CustomEvent<string>).detail ?? '') });
     window.addEventListener('paste', onPaste);
     document.addEventListener('boxy:paste', onCommandPaste);
     document.addEventListener('boxy:new-tab', onNewTab);
+    document.addEventListener('boxy:new-smart-tab', onSmartTab);
     return () => {
       window.removeEventListener('paste', onPaste);
       document.removeEventListener('boxy:paste', onCommandPaste);
       document.removeEventListener('boxy:new-tab', onNewTab);
+      document.removeEventListener('boxy:new-smart-tab', onSmartTab);
     };
-  }, [activeTab, boxId, cardId, openCard, t]);
+  }, [homeTab, boxId, cardId, openCard, t]);
 
   const openCardData = cards?.find((c) => c.id === cardId) ?? null;
 
@@ -146,7 +177,7 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
   ];
   const sortItems: MenuItemSpec[] = (
     [
-      ['manual', t('shell.sortManual')],
+      ['manual', smart ? t('smart.sortQuery') : t('shell.sortManual')],
       ['title', t('shell.sortTitle')],
       ['newest', t('shell.sortNewest')],
       ['updated', t('shell.sortUpdated')],
@@ -156,7 +187,8 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
   ).map(([v, label]) => ({ id: v, label, checked: sort === v, onSelect: () => setSort(v) }));
   const boxMenu: MenuItemSpec[] = [
     { id: 'edit', label: t('shell.editBox'), icon: 'pencil', onSelect: () => setBoxDialog(true) },
-    { id: 'newtab', label: t('shell.newTab'), icon: 'plus', onSelect: () => setTabDialog(true) },
+    { id: 'newtab', label: t('shell.newTab'), icon: 'plus', onSelect: () => setTabDialog({ open: true }) },
+    { id: 'newsmart', label: t('smart.newSmartTab'), icon: 'sparkles', onSelect: () => setTabDialog({ open: true, initialQuery: '' }) },
     { id: 'export', label: t('import.exportBox'), icon: 'download', onSelect: () => void import('@/app/backup').then((m) => m.exportBox(box.id, box.name)) },
     { id: 'trash', label: t('common.moveToTrash'), icon: 'trash-2', danger: true, separatorBefore: true, onSelect: () => void trashBox(box.id, box.name).then(() => navigate({ to: '/' })) },
   ];
@@ -167,8 +199,8 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <TabStrip box={box} tabs={tabs} activeTabId={activeTab?.id} />
-      <Omnibar box={box} tab={activeTab} onNewCard={() => void newCard('text')} />
+      <TabStrip box={box} tabs={tabs} activeTabId={activeTab?.id} smartCount={smart ? cards?.length : undefined} />
+      <Omnibar box={box} tab={activeTab} onNewCard={() => void newCard('text')} onSaveSmartTab={(q) => setTabDialog({ open: true, initialQuery: q })} />
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex items-center gap-1 border-b border-line px-3 py-1 text-[0.85em]">
@@ -180,10 +212,10 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
           </div>
           <div className="min-h-0 flex-1">
             {activeTab && cards ? (
-              <CardGrid box={box} tab={activeTab} tabs={tabs} cards={cards} selectedId={selectedId} onOpen={openCard} onNeedsFill={(c: Card) => shell.openFill(c)} onNewCard={() => void newCard('text')} />
+              <CardGrid box={box} tab={activeTab} tabs={tabs} cards={cards} selectedId={selectedId} onOpen={openCard} onNeedsFill={(c: Card) => shell.openFill(c)} onNewCard={() => void newCard('text')} onEditTab={smart ? () => setTabDialog({ open: true, edit: true }) : undefined} />
             ) : tabs.length === 0 ? (
               <div className="flex h-full items-center justify-center p-6">
-                <EmptyState icon="folder-plus" title={t('shell.emptyBox')} body={t('shell.emptyBoxBody')} action={<Button variant="primary" icon="plus" onClick={() => setTabDialog(true)}>{t('shell.newTab')}</Button>} />
+                <EmptyState icon="folder-plus" title={t('shell.emptyBox')} body={t('shell.emptyBoxBody')} action={<Button variant="primary" icon="plus" onClick={() => setTabDialog({ open: true })}>{t('shell.newTab')}</Button>} />
               </div>
             ) : (
               <div className="flex h-full items-center justify-center text-muted">
@@ -194,7 +226,15 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
         </div>
         {editor ? <aside className="w-[min(560px,48%)] shrink-0 slide-up">{editor}</aside> : null}
       </div>
-      <TabDialog open={tabDialog} onOpenChange={setTabDialog} boxId={box.id} onCreated={(id) => void navigate({ to: '/b/$boxId/t/$tabId', params: { boxId: box.id, tabId: id } })} />
+      <TabDialog
+        open={tabDialog.open}
+        onOpenChange={(o) => setTabDialog((d) => ({ ...d, open: o }))}
+        boxId={box.id}
+        tabs={tabs}
+        tab={tabDialog.edit ? activeTab : null}
+        initialQuery={tabDialog.initialQuery}
+        onCreated={(id) => void navigate({ to: '/b/$boxId/t/$tabId', params: { boxId: box.id, tabId: id } })}
+      />
       <BoxDialog open={boxDialog} onOpenChange={setBoxDialog} box={box} />
     </div>
   );

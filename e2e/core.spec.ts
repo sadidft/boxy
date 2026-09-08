@@ -23,7 +23,9 @@ test.describe('core flows', () => {
 
   test('a card with variables asks for values and copies the rendered text', async ({ page }) => {
     await railBox(page, 'Email replies').click();
-    const card = cards(page).filter({ hasText: /Hi \{\{name\}\}|\{\{name\}\}/ }).first();
+    const card = cards(page)
+      .filter({ hasText: /Hi \{\{name\}\}|\{\{name\}\}/ })
+      .first();
     await card.hover();
     await card.locator('button[aria-label^="Fill & Copy"]').click();
     const dialog = page.getByRole('dialog');
@@ -38,7 +40,9 @@ test.describe('core flows', () => {
   test('table editor shows footer formulas and Escape closes it', async ({ page }) => {
     await railBox(page, 'Meeting follow-up').click();
     await tabLink(page, /Hours/).click();
-    const card = cards(page).filter({ has: page.locator('table') }).first();
+    const card = cards(page)
+      .filter({ has: page.locator('table') })
+      .first();
     await card.hover();
     await card.locator('button[aria-label="Edit"]').click();
     const footers = page.locator('input[placeholder="sum//all"]');
@@ -92,7 +96,11 @@ test.describe('core flows', () => {
     await card.hover();
     await card.locator('button[aria-label="More"]').click();
     await page.getByRole('menuitem', { name: /Quick Bar slot/ }).hover();
-    await page.getByRole('menuitemcheckbox', { name: /^Slot 1$/ }).or(page.getByRole('menuitem', { name: /^Slot 1$/ })).first().click();
+    await page
+      .getByRole('menuitemcheckbox', { name: /^Slot 1$/ })
+      .or(page.getByRole('menuitem', { name: /^Slot 1$/ }))
+      .first()
+      .click();
     await expect(page.getByRole('toolbar', { name: /Quick Bar/i })).toContainText(title ?? '');
     await page.evaluate(() => navigator.clipboard.writeText(''));
     await blurInputs(page);
@@ -107,9 +115,14 @@ test.describe('core flows', () => {
     await first.focus();
     await page.keyboard.press('Delete');
     await expect(cards(page)).toHaveCount(count - 1);
+    // The toast means the Trash row and the doc write are both committed; only then is a navigation safe.
+    await expect(page.getByText(/moved to Trash/).first()).toBeVisible();
     await page.goto('/trash');
     await expect(page.getByText(title ?? '')).toBeVisible();
-    await page.getByRole('button', { name: /Restore/ }).first().click();
+    await page
+      .getByRole('button', { name: /Restore/ })
+      .first()
+      .click();
     await expect(page.getByText(/^Restored/)).toBeVisible();
     await page.goBack();
     await expect(cards(page)).toHaveCount(count);
@@ -117,7 +130,13 @@ test.describe('core flows', () => {
 
   test('export downloads a format 2 file', async ({ page }) => {
     await page.goto('/settings/import-export');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Export$/ }).first().click()]);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page
+        .getByRole('button', { name: /^Export$/ })
+        .first()
+        .click(),
+    ]);
     expect(download.suggestedFilename()).toMatch(/^boxy-.*\.json$/);
     const json = JSON.parse(fs.readFileSync((await download.path()) ?? '', 'utf8'));
     expect(json._meta).toMatchObject({ app: 'Boxy', format: 2, kind: 'full' });
@@ -164,6 +183,8 @@ test.describe('core flows', () => {
   test('Indonesian locale renders without raw keys', async ({ page }) => {
     await page.goto('/settings/appearance');
     await page.locator('[role=group][aria-label="Language"] button', { hasText: 'Bahasa Indonesia' }).click();
+    // `lang` flips after the setting is saved; the page copy re-renders in Indonesian at the same time.
+    await expect(page.locator('html')).toHaveAttribute('lang', 'id');
     await expect(page.locator('body')).toContainText(/Tampilan|Bahasa/);
     await page.goto('/');
     await page.waitForURL('**/b/**');

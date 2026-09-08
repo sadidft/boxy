@@ -12,15 +12,30 @@ export const newTabSchema = z.object({
   icon: z.string().trim().min(1).max(64).default('folder'),
   pinned: z.boolean().default(false),
   kind: z.enum(['manual', 'smart']).default('manual'),
-  smartQuery: z.string().max(200).optional(),
+  smartQuery: z.string().trim().max(500).optional(),
   id: z.string().optional(),
   createdAt: z.number().optional(),
   order: z.string().optional(),
 });
 export type NewTab = z.input<typeof newTabSchema>;
 
-export const tabPatchSchema = newTabSchema.pick({ name: true, icon: true, pinned: true, smartQuery: true }).partial();
+export const tabPatchSchema = newTabSchema
+  .pick({ name: true, icon: true, pinned: true, kind: true, smartQuery: true })
+  .partial();
 export type TabPatch = z.input<typeof tabPatchSchema>;
+
+/** True for a tab that lists cards by query and cannot hold cards of its own. */
+export function isSmartTab(tab: Pick<Tab, 'kind'> | undefined | null): boolean {
+  return tab?.kind === 'smart';
+}
+
+/** Throws when `tabId` is missing or is a Smart Tab, which cannot own cards. */
+export function assertManualTab(doc: Y.Doc, tabId: TabId): void {
+  const tm = tabsMap(doc).get(tabId);
+  if (!tm) throw new BoxyError('NotFound', `Tab ${tabId} not found`);
+  if (tm.get('kind') === 'smart')
+    throw new BoxyError('Validation', `Tab ${tabId} is a Smart Tab and cannot hold cards`);
+}
 
 const tabsMap = (doc: Y.Doc) => doc.getMap('tabs') as Y.Map<Y.Map<unknown>>;
 
@@ -42,6 +57,8 @@ export async function getTab(boxId: BoxId, tabId: TabId): Promise<Tab | undefine
 
 export async function createTab(boxId: BoxId, input: NewTab): Promise<TabId> {
   const parsed = newTabSchema.parse(input);
+  if (parsed.kind === 'smart' && !parsed.smartQuery?.trim())
+    throw new BoxyError('Validation', 'A Smart Tab needs a query');
   const now = parsed.createdAt ?? Date.now();
   const id = parsed.id ?? newId(now);
   await withBox(boxId, (doc) => {
@@ -71,12 +88,28 @@ export async function updateTab(boxId: BoxId, tabId: TabId, patch: TabPatch): Pr
   await withBox(boxId, (doc) => {
     const tm = tabsMap(doc).get(tabId);
     if (!tm) throw new BoxyError('NotFound', `Tab ${tabId} not found`);
+    if (parsed.kind === 'smart' && tm.get('kind') !== 'smart') {
+      // A manual tab with cards cannot turn into a query: the cards would have nowhere to live.
+      const cards = doc.getMap('cards') as Y.Map<Y.Map<unknown>>;
+      let owned = 0;
+      cards.forEach((cm) => {
+        if (cm.get('tabId') === tabId) owned++;
+      });
+      if (owned) throw new BoxyError('Validation', `Tab ${tabId} holds ${owned} cards and cannot become a Smart Tab`);
+    }
     for (const [k, v] of Object.entries(parsed)) if (v !== undefined) tm.set(k, v);
+    if (parsed.kind === 'manual') tm.delete('smartQuery');
+    else if (parsed.smartQuery === '') tm.delete('smartQuery');
     tm.set('updatedAt', Date.now());
   });
 }
 
-export async function reorderTab(boxId: BoxId, tabId: TabId, afterId: TabId | null, beforeId: TabId | null): Promise<void> {
+export async function reorderTab(
+  boxId: BoxId,
+  tabId: TabId,
+  afterId: TabId | null,
+  beforeId: TabId | null,
+): Promise<void> {
   await withBox(boxId, (doc) => {
     const tabs = tabsMap(doc);
     const tm = tabs.get(tabId);
@@ -88,25 +121,21 @@ export async function reorderTab(boxId: BoxId, tabId: TabId, afterId: TabId | nu
   });
 }
 
-/** Moves a tab and its cards to Trash in one transaction. */
+/**
+ * Moves a tab and its cards to Trash. The Trash row is committed first, then tab and cards leave the doc in
+ * one transaction (so Ctrl+Z brings all of them back); an unload in between leaves duplicates, never a loss.
+ */
 export async function removeTab(boxId: BoxId, tabId: TabId): Promise<string> {
   const db = getDB();
   const trashId = newId();
-  const snapshot = await withBox(boxId, (doc) => {
-    const tabs = tabsMap(doc);
-    const tm = tabs.get(tabId);
+  const snapshot = await readBox(boxId, (doc) => {
+    const tm = tabsMap(doc).get(tabId);
     if (!tm) throw new BoxyError('NotFound', `Tab ${tabId} not found`);
     const tab = tabFromY(boxId, tm);
-    const cards = doc.getMap('cards') as Y.Map<Y.Map<unknown>>;
     const removedCards = [] as ReturnType<typeof cardFromY>[];
-    cards.forEach((cm, id) => {
-      if (cm.get('tabId') === tabId) {
-        removedCards.push(cardFromY(boxId, cm));
-        cards.delete(id);
-      }
+    (doc.getMap('cards') as Y.Map<Y.Map<unknown>>).forEach((cm) => {
+      if (cm.get('tabId') === tabId) removedCards.push(cardFromY(boxId, cm));
     });
-    tabs.delete(tabId);
-    doc.getMap('box').set('updatedAt', Date.now());
     return { tab, cards: removedCards };
   });
   await db.trash.put({
@@ -118,6 +147,11 @@ export async function removeTab(boxId: BoxId, tabId: TabId): Promise<string> {
     deletedAt: Date.now(),
     payload: snapshot,
   });
-  await flushProjections(boxId);
+  await withBox(boxId, (doc) => {
+    const cards = doc.getMap('cards') as Y.Map<Y.Map<unknown>>;
+    for (const card of snapshot.cards) cards.delete(card.id);
+    tabsMap(doc).delete(tabId);
+    doc.getMap('box').set('updatedAt', Date.now());
+  });
   return trashId;
 }

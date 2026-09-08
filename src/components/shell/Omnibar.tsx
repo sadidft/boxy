@@ -1,19 +1,31 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from '@tanstack/react-router';
 import { useUI } from '@/app/ui-store';
+import { onPendingWrites, pendingWrites } from '@/data/ydoc';
 import type { BoxMeta, Tab } from '@/data/types';
 import { Icon } from '@/components/ui/Icon';
 import { Button, IconButton, Kbd, Tooltip } from '@/components/ui/primitives';
 import { modKey } from '@/hooks/format';
 
-export function Omnibar({ box, tab, onNewCard }: { box?: BoxMeta | null; tab?: Tab | null; onNewCard?: () => void }) {
+export function Omnibar({
+  box,
+  tab,
+  onNewCard,
+  onSaveSmartTab,
+}: {
+  box?: BoxMeta | null;
+  tab?: Tab | null;
+  onNewCard?: () => void;
+  onSaveSmartTab?: (query: string) => void;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const query = useUI((s) => s.query);
   const setQuery = useUI((s) => s.setQuery);
   const openPalette = useUI((s) => s.openPalette);
   const online = useUI((s) => s.online);
+  const writing = usePendingWrites();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -68,19 +80,50 @@ export function Omnibar({ box, tab, onNewCard }: { box?: BoxMeta | null; tab?: T
               (e.target as HTMLInputElement).blur();
             }
           }}
-          placeholder={tab ? t('shell.searchInTab') : t('shell.searchPlaceholder')}
+          placeholder={
+            tab
+              ? tab.kind === 'smart'
+                ? t('smart.searchInSmartTab')
+                : t('shell.searchInTab')
+              : t('shell.searchPlaceholder')
+          }
           aria-label={t('common.search')}
           className="min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-dim"
           enterKeyHint="search"
         />
-        <button type="button" className="hidden items-center gap-1 text-dim hover:text-text sm:flex" onClick={() => openPalette()} aria-label={t('shell.openInPalette')}>
+        {onSaveSmartTab && query.trim() ? (
+          <Tooltip label={t('smart.saveAsSmartTab')}>
+            <button
+              type="button"
+              className="icon-btn shrink-0"
+              style={{ width: 26, height: 26 }}
+              onClick={() => onSaveSmartTab(query)}
+              aria-label={t('smart.saveAsSmartTab')}
+            >
+              <Icon name="sparkles" size={14} />
+            </button>
+          </Tooltip>
+        ) : null}
+        <button
+          type="button"
+          className="hidden items-center gap-1 text-dim hover:text-text sm:flex"
+          onClick={() => openPalette()}
+          aria-label={t('shell.openInPalette')}
+        >
           <Kbd>{modKey}</Kbd>
           <Kbd>K</Kbd>
         </button>
       </div>
-      <Tooltip label={online ? t('shell.localHint') : t('pwa.offline')}>
-        <div className="hidden items-center gap-1.5 px-1 text-[0.85em] text-muted lg:flex" aria-live="polite">
-          <span className={`h-2 w-2 rounded-full ${online ? 'bg-accent shadow-[0_0_8px_var(--accent)]' : 'bg-dim'}`} aria-hidden="true" />
+      <Tooltip label={writing ? t('shell.savingHint') : online ? t('shell.localHint') : t('pwa.offline')}>
+        <div
+          className="hidden items-center gap-1.5 px-1 text-[0.85em] text-muted lg:flex"
+          aria-live="polite"
+          data-writing={writing || undefined}
+        >
+          <span
+            className={`h-2 w-2 rounded-full ${writing ? 'bg-accent2' : online ? 'bg-accent shadow-[0_0_8px_var(--accent)]' : 'bg-dim'}`}
+            aria-hidden="true"
+          />
           {online ? t('shell.local') : <Icon name="wifi-off" size={13} />}
         </div>
       </Tooltip>
@@ -92,4 +135,26 @@ export function Omnibar({ box, tab, onNewCard }: { box?: BoxMeta | null; tab?: T
       ) : null}
     </div>
   );
+}
+
+/** True while doc updates are still being committed to IndexedDB (the dot turns amber, rarely for long). */
+function usePendingWrites(): boolean {
+  const [writing, setWriting] = useState(pendingWrites() > 0);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const off = onPendingWrites((pending) => {
+      // Writes usually finish within a frame; the state shows only when one takes noticeably long.
+      if (pending > 0) timer ??= setTimeout(() => setWriting(true), 300);
+      else {
+        if (timer) clearTimeout(timer);
+        timer = null;
+        setWriting(false);
+      }
+    });
+    return () => {
+      off();
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+  return writing;
 }

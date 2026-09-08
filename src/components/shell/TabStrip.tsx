@@ -13,15 +13,16 @@ import { horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import type { ReorderPlan } from '@/core/reorder';
 import { SortableList, useSortableItem } from '@/components/dnd/Sortable';
 
-function TabItem({ box, tab, active, count, onEdit, onMove }: { box: BoxMeta; tab: Tab; active: boolean; count: number; onEdit: () => void; onMove: (dir: -1 | 1) => void }) {
+function TabItem({ box, tab, active, count, onEdit, onMove }: { box: BoxMeta; tab: Tab; active: boolean; count: number | null; onEdit: () => void; onMove: (dir: -1 | 1) => void }) {
   const { t } = useTranslation();
   const ref = useRef<HTMLAnchorElement>(null);
   const sortable = useSortableItem(tab.id);
   useEffect(() => {
     if (active) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [active]);
+  const smart = tab.kind === 'smart';
   const items: MenuItemSpec[] = [
-    { id: 'edit', label: t('shell.editTab'), icon: 'pencil', onSelect: onEdit },
+    { id: 'edit', label: smart ? t('smart.editSmartTab') : t('shell.editTab'), icon: 'pencil', onSelect: onEdit },
     { id: 'pin', label: tab.pinned ? t('shell.unpinTab') : t('shell.pinTab'), icon: tab.pinned ? 'pin-off' : 'pin', onSelect: () => void updateTab(box.id, tab.id, { pinned: !tab.pinned }) },
     { id: 'left', label: t('shell.moveLeft'), icon: 'arrow-left', onSelect: () => onMove(-1) },
     { id: 'right', label: t('shell.moveRight'), icon: 'arrow-right', onSelect: () => onMove(1) },
@@ -46,15 +47,19 @@ function TabItem({ box, tab, active, count, onEdit, onMove }: { box: BoxMeta; ta
         params={{ boxId: box.id, tabId: tab.id }}
         className="flex h-full min-w-0 items-center gap-1.5 rounded-t-[9px] pr-1 pl-3 outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset no-drag"
         aria-current={active ? 'page' : undefined}
+        title={smart ? `${t('smart.kindSmart')}: ${tab.smartQuery ?? ''}` : undefined}
+        data-kind={tab.kind}
         onDoubleClick={onEdit}
         onKeyDown={onKeyDown}
         {...sortable.activatorProps}
       >
-        {tab.pinned ? <Icon name="pin" size={13} className="text-accent" /> : <Icon name={tab.icon} size={14} className={active ? 'text-text' : 'text-dim'} />}
+        {tab.pinned ? <Icon name="pin" size={13} className="text-accent" /> : smart ? <Icon name="sparkles" size={13} className="text-accent" aria-label={t('smart.kindSmart')} /> : <Icon name={tab.icon} size={14} className={active ? 'text-text' : 'text-dim'} />}
         <span className="truncate">{tab.name}</span>
-        <span className={`ml-1 rounded-full px-1.5 text-[10px] leading-[16px] ${active ? 'bg-accent-soft text-accent' : 'bg-surface2 text-dim'}`} aria-label={t('shell.cardCount', { count })}>
-          {count}
-        </span>
+        {count !== null ? (
+          <span className={`ml-1 rounded-full px-1.5 text-[10px] leading-[16px] ${active ? 'bg-accent-soft text-accent' : 'bg-surface2 text-dim'}`} aria-label={t('shell.cardCount', { count })}>
+            {count}
+          </span>
+        ) : null}
       </Link>
       <Menu
         label={t('common.menu')}
@@ -69,13 +74,15 @@ function TabItem({ box, tab, active, count, onEdit, onMove }: { box: BoxMeta; ta
   );
 }
 
-export function TabStrip({ box, tabs, activeTabId }: { box: BoxMeta; tabs: Tab[]; activeTabId?: string }) {
+export function TabStrip({ box, tabs, activeTabId, smartCount }: { box: BoxMeta; tabs: Tab[]; activeTabId?: string; smartCount?: number }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<{ open: boolean; tab: Tab | null }>({ open: false, tab: null });
+  const [dialog, setDialog] = useState<{ open: boolean; tab: Tab | null; smart?: boolean }>({ open: false, tab: null });
   const counts = useCardIndex(box.id, undefined);
   const countByTab = new Map<string, number>();
   for (const c of counts ?? []) countByTab.set(c.tabId, (countByTab.get(c.tabId) ?? 0) + 1);
+  // Smart Tabs evaluate their query on the full cards; only the active one is counted (by the page).
+  const countFor = (tab: Tab): number | null => (tab.kind === 'smart' ? (tab.id === activeTabId && smartCount !== undefined ? smartCount : null) : (countByTab.get(tab.id) ?? 0));
   const toggleRail = useUI((s) => s.toggleRail);
   const view = useUI((s) => s.view);
   const setView = useUI((s) => s.setView);
@@ -101,13 +108,23 @@ export function TabStrip({ box, tabs, activeTabId }: { box: BoxMeta; tabs: Tab[]
         <SortableList items={tabs} label={(x) => x.name} onReorder={onReorder} strategy={horizontalListSortingStrategy}>
           {(list) =>
             list.map((tab) => (
-              <TabItem key={tab.id} box={box} tab={tab} active={tab.id === activeTabId} count={countByTab.get(tab.id) ?? 0} onEdit={() => setDialog({ open: true, tab })} onMove={(dir) => void move(tab, dir)} />
+              <TabItem key={tab.id} box={box} tab={tab} active={tab.id === activeTabId} count={countFor(tab)} onEdit={() => setDialog({ open: true, tab })} onMove={(dir) => void move(tab, dir)} />
             ))
           }
         </SortableList>
-        <button type="button" className="no-drag mb-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface2 hover:text-text" aria-label={t('shell.newTab')} onClick={() => setDialog({ open: true, tab: null })}>
-          <Icon name="plus" size={16} />
-        </button>
+        <Menu
+          label={t('shell.newTab')}
+          align="start"
+          trigger={
+            <button type="button" className="no-drag mb-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-control text-muted hover:bg-surface2 hover:text-text" aria-label={t('shell.newTab')}>
+              <Icon name="plus" size={16} />
+            </button>
+          }
+          items={[
+            { id: 'manual', label: t('shell.newTab'), icon: 'folder-plus', onSelect: () => setDialog({ open: true, tab: null }) },
+            { id: 'smart', label: t('smart.newSmartTab'), icon: 'sparkles', onSelect: () => setDialog({ open: true, tab: null, smart: true }) },
+          ]}
+        />
       </div>
       <div className="no-drag mb-0.5 ml-auto hidden items-center gap-0.5 md:flex">
         <div className="seg" role="group" aria-label={t('shell.viewGrid')}>
@@ -122,7 +139,7 @@ export function TabStrip({ box, tabs, activeTabId }: { box: BoxMeta; tabs: Tab[]
           </button>
         </div>
       </div>
-      <TabDialog open={dialog.open} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} boxId={box.id} tab={dialog.tab} onCreated={(id) => void navigate({ to: '/b/$boxId/t/$tabId', params: { boxId: box.id, tabId: id } })} />
+      <TabDialog open={dialog.open} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} boxId={box.id} tabs={tabs} tab={dialog.tab} initialQuery={dialog.smart ? '' : undefined} onCreated={(id) => void navigate({ to: '/b/$boxId/t/$tabId', params: { boxId: box.id, tabId: id } })} />
     </div>
   );
 }

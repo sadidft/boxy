@@ -6,11 +6,30 @@ import { keyAfterAll, keyBetween } from '../order';
 import { flushProjections, readBox, withBox } from '../store';
 import { bodyToY, cardFromY } from '../codec';
 import { labelColors } from '@/styles/tokens';
-import { BoxyError, type BoxId, type Card, type CardBody, type CardId, type CardType, type TabId, type TableBody, type TextBody } from '../types';
+import {
+  BoxyError,
+  type BoxId,
+  type Card,
+  type CardBody,
+  type CardId,
+  type CardType,
+  type TabId,
+  type TableBody,
+  type TextBody,
+} from '../types';
 import { snapshotRevision } from './revisions';
+import { assertManualTab } from './tabs';
 
 export const tableBodySchema = z.object({
-  columns: z.array(z.object({ id: z.string(), name: z.string(), type: z.enum(['text', 'number', 'date', 'time', 'formula']).default('text'), order: z.string(), width: z.number().optional() })),
+  columns: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      type: z.enum(['text', 'number', 'date', 'time', 'formula']).default('text'),
+      order: z.string(),
+      width: z.number().optional(),
+    }),
+  ),
   rows: z.array(z.object({ id: z.string(), cells: z.record(z.string(), z.string()), order: z.string() })),
   footer: z.record(z.string(), z.string()).default({}),
 });
@@ -27,7 +46,9 @@ export const newCardSchema = z.object({
   createdAt: z.number().optional(),
   updatedAt: z.number().optional(),
   order: z.string().optional(),
-  stats: z.object({ copyCount: z.number().default(0), lastCopiedAt: z.number().optional(), openCount: z.number().default(0) }).optional(),
+  stats: z
+    .object({ copyCount: z.number().default(0), lastCopiedAt: z.number().optional(), openCount: z.number().default(0) })
+    .optional(),
 });
 export type NewCard = z.input<typeof newCardSchema>;
 
@@ -78,7 +99,7 @@ export async function createCard(boxId: BoxId, tabId: TabId, input: NewCard): Pr
   const type: CardType = parsed.type;
   const body: CardBody = parsed.body ?? (type === 'table' ? { columns: [], rows: [], footer: {} } : { md: '' });
   await withBox(boxId, (doc) => {
-    if (!doc.getMap('tabs').has(tabId)) throw new BoxyError('NotFound', `Tab ${tabId} not found`);
+    assertManualTab(doc, tabId);
     const cards = cardsMap(doc);
     const keys: string[] = [];
     cards.forEach((cm) => {
@@ -118,7 +139,12 @@ export interface UpdateOptions {
   noRevision?: boolean;
 }
 
-export async function updateCard(boxId: BoxId, cardId: CardId, patch: CardPatch, opts: UpdateOptions = {}): Promise<void> {
+export async function updateCard(
+  boxId: BoxId,
+  cardId: CardId,
+  patch: CardPatch,
+  opts: UpdateOptions = {},
+): Promise<void> {
   const parsed = cardPatchSchema.parse(patch);
   const previous = await withBox(boxId, (doc) => {
     const cm = cardsMap(doc).get(cardId);
@@ -201,12 +227,18 @@ function setText(cm: Y.Map<unknown>, next: string): void {
   if (endNext > start) existing.insert(start, next.slice(start, endNext));
 }
 
-export async function moveCard(boxId: BoxId, cardId: CardId, toTabId: TabId, afterId: CardId | null, beforeId: CardId | null): Promise<void> {
+export async function moveCard(
+  boxId: BoxId,
+  cardId: CardId,
+  toTabId: TabId,
+  afterId: CardId | null,
+  beforeId: CardId | null,
+): Promise<void> {
   await withBox(boxId, (doc) => {
     const cards = cardsMap(doc);
     const cm = cards.get(cardId);
     if (!cm) throw new BoxyError('NotFound', `Card ${cardId} not found`);
-    if (!doc.getMap('tabs').has(toTabId)) throw new BoxyError('NotFound', `Tab ${toTabId} not found`);
+    assertManualTab(doc, toTabId);
     const a = afterId ? (cards.get(afterId)?.get('order') as string | undefined) : undefined;
     const b = beforeId ? (cards.get(beforeId)?.get('order') as string | undefined) : undefined;
     cm.set('tabId', toTabId);
@@ -236,17 +268,17 @@ export async function rememberVar(boxId: BoxId, cardId: CardId, name: string, va
   });
 }
 
+/**
+ * Moves a card to Trash. The Trash row is committed before the card leaves the doc: the two live in
+ * different databases, so if the page unloads in between the card exists twice (harmless) rather than nowhere.
+ */
 export async function removeCard(boxId: BoxId, cardId: CardId): Promise<string> {
   const db = getDB();
   const trashId = newId();
-  const snapshot = await withBox(boxId, (doc) => {
-    const cards = cardsMap(doc);
-    const cm = cards.get(cardId);
+  const snapshot = await readBox(boxId, (doc) => {
+    const cm = cardsMap(doc).get(cardId);
     if (!cm) throw new BoxyError('NotFound', `Card ${cardId} not found`);
-    const card = cardFromY(boxId, cm);
-    cards.delete(cardId);
-    doc.getMap('box').set('updatedAt', Date.now());
-    return card;
+    return cardFromY(boxId, cm);
   });
   await db.trash.put({
     id: trashId,
@@ -257,7 +289,10 @@ export async function removeCard(boxId: BoxId, cardId: CardId): Promise<string> 
     deletedAt: Date.now(),
     payload: snapshot,
   });
-  await flushProjections(boxId);
+  await withBox(boxId, (doc) => {
+    cardsMap(doc).delete(cardId);
+    doc.getMap('box').set('updatedAt', Date.now());
+  });
   return trashId;
 }
 

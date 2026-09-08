@@ -1,6 +1,6 @@
 import * as Y from 'yjs';
 import { getDB } from './db';
-import { LOCAL_ORIGIN, onDocClosed, openDoc, releaseDoc, peekDoc, type OpenDoc } from './ydoc';
+import { LOCAL_ORIGIN, onDocClosed, openDoc, releaseDoc, peekDoc, whenWritten, type OpenDoc } from './ydoc';
 import { boxMetaFromY, cardFromY, indexFromCard } from './codec';
 import type { BoxId, BoxMeta, CardId, CardIndex } from './types';
 
@@ -104,19 +104,24 @@ function schedule(boxId: BoxId): void {
   }, FLUSH_MS);
 }
 
-/** Flushes pending projections (used before backups, exports and page hide). */
+/**
+ * Flushes pending projections and waits until every doc update issued so far is committed to IndexedDB
+ * (used before backups, exports and page hide, and by `withBox` so a write is durable when it resolves).
+ */
 export async function flushProjections(boxId?: BoxId): Promise<void> {
   const ids = boxId ? [boxId] : [...trackers.keys()];
   await Promise.all(
     ids.map(async (id) => {
       const t = trackers.get(id);
-      if (!t) return;
-      if (t.timer) {
-        clearTimeout(t.timer);
-        t.timer = null;
+      if (t) {
+        if (t.timer) {
+          clearTimeout(t.timer);
+          t.timer = null;
+        }
+        if (t.inflight) await t.inflight;
+        if (t.full || t.metaDirty || t.dirty.size) await projectDirty(id);
       }
-      if (t.inflight) await t.inflight;
-      if (t.full || t.metaDirty || t.dirty.size) await projectDirty(id);
+      await whenWritten(id);
     }),
   );
 }
@@ -126,7 +131,14 @@ function attach(boxId: BoxId, entry: OpenDoc): Tracker {
   const cardsY = doc.getMap('cards') as Y.Map<Y.Map<unknown>>;
   const tabsY = doc.getMap('tabs');
   const boxY = doc.getMap('box');
-  const tracker: Tracker = { off: () => undefined, dirty: new Set(), metaDirty: false, full: true, timer: null, inflight: null };
+  const tracker: Tracker = {
+    off: () => undefined,
+    dirty: new Set(),
+    metaDirty: false,
+    full: true,
+    timer: null,
+    inflight: null,
+  };
 
   const onCards = (events: Y.YEvent<Y.AbstractType<unknown>>[]) => {
     for (const ev of events) {
@@ -172,7 +184,8 @@ export function releaseBox(boxId: BoxId): void {
 
 /**
  * Runs `fn` inside a local transaction on the box doc and returns its result.
- * Projections are flushed before returning so Dexie reads right after a write are consistent.
+ * Projections are flushed and the update is committed to IndexedDB before returning, so Dexie reads
+ * right after a write are consistent and a reload right after the promise resolves cannot lose it.
  */
 export async function withBox<T>(boxId: BoxId, fn: (doc: Y.Doc, entry: OpenDoc) => T): Promise<T> {
   const entry = await acquireBox(boxId);

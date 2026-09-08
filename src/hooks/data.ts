@@ -50,8 +50,11 @@ export function useCardIndex(boxId: BoxId | undefined, tabId: TabId | undefined)
   }, [boxId, tabId]);
 }
 
-/** Full cards of a tab (for rendering bodies). Live via doc subscription. */
-export function useCards(boxId: BoxId | undefined, tabId: TabId | undefined): Card[] | undefined {
+/**
+ * Full cards of a tab (for rendering bodies). Live via doc subscription.
+ * With `tabId` set to `'*'` every card of the box is returned; a Smart Tab filters that list itself.
+ */
+export function useCards(boxId: BoxId | undefined, tabId: TabId | '*' | undefined): Card[] | undefined {
   const [cards, setCards] = useState<Card[] | undefined>(undefined);
   useEffect(() => {
     if (!boxId || !tabId) {
@@ -60,7 +63,7 @@ export function useCards(boxId: BoxId | undefined, tabId: TabId | undefined): Ca
     }
     let active = true;
     const unsubscribe = subscribeBox(boxId, () => {
-      void listCards(boxId, tabId).then((c) => {
+      void listCards(boxId, tabId === '*' ? undefined : tabId).then((c) => {
         if (active) setCards(c);
       });
     });

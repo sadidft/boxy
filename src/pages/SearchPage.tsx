@@ -48,6 +48,9 @@ export function SearchPage({ initialQuery }: { initialQuery: string }) {
             </button>
           ) : null}
         </div>
+        <p className="mx-auto mt-1.5 max-w-3xl text-[0.8em] text-dim">
+          {t('smart.searchHint')} <code className="var">#tag</code> <code className="var">@box</code> <code className="var">type:table</code> <code className="var">is:pinned</code> <code className="var">has:vars</code> <code className="var">label:amber</code> <code className="var">updated:7d</code> <code className="var">sort:copied</code> <code className="var">-word</code>
+        </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <div className="mx-auto max-w-3xl">

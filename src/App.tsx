@@ -102,6 +102,7 @@ export function AppShell() {
     const list: Command[] = [
       { id: 'new-card', label: t('palette.cmdNewCard'), icon: 'plus', shortcut: `${modKey}+N`, run: () => shellActions.newCard() },
       { id: 'new-tab', label: t('palette.cmdNewTab'), icon: 'folder-plus', run: () => document.dispatchEvent(new CustomEvent('boxy:new-tab')) },
+      { id: 'new-smart-tab', label: t('smart.cmdNewSmartTab'), icon: 'sparkles', keywords: 'smart query saved search filter', run: () => document.dispatchEvent(new CustomEvent('boxy:new-smart-tab', { detail: '' })) },
       { id: 'new-box', label: t('palette.cmdNewBox'), icon: 'box', run: () => setBoxDialog(true) },
       { id: 'paste', label: t('palette.cmdPasteCard'), icon: 'clipboard-paste', shortcut: `${modKey}+V`, run: () => void navigator.clipboard?.readText().then((text) => text && document.dispatchEvent(new CustomEvent('boxy:paste', { detail: text }))) },
       { id: 'search-all', label: t('palette.cmdSearchAll'), icon: 'search', run: () => void navigate({ to: '/search', search: { q: '' } }) },

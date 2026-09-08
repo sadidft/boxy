@@ -21,6 +21,10 @@ export interface OpenDoc {
   whenLoaded: Promise<void>;
   refs: number;
   lingerTimer: ReturnType<typeof setTimeout> | null;
+  /** Doc updates handed to y-indexeddb whose transaction has not completed yet. */
+  pending: number;
+  /** Resolvers waiting for `pending` to reach zero. */
+  waiters: Array<() => void>;
 }
 
 export const LOCAL_ORIGIN = { by: 'local' } as const;
@@ -28,7 +32,9 @@ export const LINGER_MS = 30_000;
 
 const open = new Map<BoxId, OpenDoc>();
 const closeListeners = new Set<(boxId: BoxId, doc: Y.Doc) => void>();
+const pendingListeners = new Set<(pending: number) => void>();
 const persist = typeof indexedDB !== 'undefined';
+let pendingTotal = 0;
 
 export const docName = (boxId: BoxId) => `boxy-ydoc-${boxId}`;
 
@@ -47,9 +53,84 @@ export function openDoc(boxId: BoxId): OpenDoc {
   const undo = new Y.UndoManager(scope, { trackedOrigins: new Set([LOCAL_ORIGIN]), captureTimeout: 400 });
   const persistence = persist ? new IndexeddbPersistence(docName(boxId), doc) : null;
   const whenLoaded = persistence ? persistence.whenSynced.then(() => undefined) : Promise.resolve();
-  const entry: OpenDoc = { boxId, doc, undo, persistence, whenLoaded, refs: 1, lingerTimer: null };
+  const entry: OpenDoc = {
+    boxId,
+    doc,
+    undo,
+    persistence,
+    whenLoaded,
+    refs: 1,
+    lingerTimer: null,
+    pending: 0,
+    waiters: [],
+  };
+  if (persistence) trackWrites(entry, persistence);
   open.set(boxId, entry);
   return entry;
+}
+
+/**
+ * Follows each doc update into IndexedDB. y-indexeddb appends every update in its own fire-and-forget
+ * transaction; a page that navigates or reloads right after a write can unload before that transaction
+ * commits, and the write is lost. This listener runs after y-indexeddb's (both observe `update`, in
+ * registration order) and opens a readwrite transaction on the same store. IndexedDB starts overlapping
+ * readwrite transactions in creation order, so when this empty one completes the update before it is
+ * committed. `whenWritten` and the storage indicator are built on the resulting count.
+ */
+function trackWrites(entry: OpenDoc, persistence: IndexeddbPersistence): void {
+  const notify = () => {
+    for (const cb of pendingListeners) cb(pendingTotal);
+  };
+  const done = () => {
+    entry.pending -= 1;
+    pendingTotal -= 1;
+    if (entry.pending === 0) {
+      const waiters = entry.waiters;
+      entry.waiters = [];
+      for (const resolve of waiters) resolve();
+    }
+    notify();
+  };
+  entry.doc.on('update', (_update: Uint8Array, origin: unknown) => {
+    // Updates that came out of IndexedDB are not written back. Before the store is open y-indexeddb
+    // writes nothing per update either; the first sync stores the whole state instead.
+    const db = persistence.db;
+    if (origin === persistence || !db) return;
+    entry.pending += 1;
+    pendingTotal += 1;
+    notify();
+    let settled = false;
+    const once = () => {
+      if (settled) return;
+      settled = true;
+      done();
+    };
+    try {
+      const tx = db.transaction(['updates'], 'readwrite');
+      tx.oncomplete = tx.onabort = tx.onerror = once;
+    } catch {
+      // The connection is closing (doc destroyed); the update cannot be waited for.
+      once();
+    }
+  });
+}
+
+/** Resolves once every update of the box doc issued so far is committed to IndexedDB. */
+export function whenWritten(boxId: BoxId): Promise<void> {
+  const entry = open.get(boxId);
+  if (!entry || entry.pending === 0) return Promise.resolve();
+  return new Promise<void>((resolve) => entry.waiters.push(resolve));
+}
+
+/** Number of doc updates, over all open boxes, not yet committed to IndexedDB. */
+export function pendingWrites(): number {
+  return pendingTotal;
+}
+
+/** Fires whenever `pendingWrites()` changes. Returns an unsubscribe function. */
+export function onPendingWrites(cb: (pending: number) => void): () => void {
+  pendingListeners.add(cb);
+  return () => pendingListeners.delete(cb);
 }
 
 export function releaseDoc(boxId: BoxId): void {

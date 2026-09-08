@@ -6,6 +6,7 @@ One term per concept, in every language. UI in Indonesian keeps the product term
 |---|---|
 | Box | Top level container. Shown in the rail. |
 | Tab | A section inside a Box. Shown in the tab strip. |
+| Smart Tab | A Tab whose content is a saved query over the Cards of its Box. It owns no Cards; it lists the ones that match, in query order. |
 | Card | One item inside a Tab. Has a type: text, table, and later code, checklist, link, fields, vault, color, prompt, image. |
 | Quick Bar | The strip of up to 9 cards copied with Alt+1..9. |
 | Boxy Float | The small always-on-top window (Document Picture-in-Picture). |

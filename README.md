@@ -22,6 +22,7 @@ opt-in and planned in later phases (see `docs/`).
 - **Copy as** plain text, Markdown, HTML, CSV, TSV or a Markdown table.
 - **Quick Bar.** Put up to nine Cards in slots and copy them with `Alt+1..9` from anywhere in Boxy.
 - **Palette** (`Ctrl+K`): search across all Boxes, run commands with `>`, jump to tags with `#`, to Boxes with `@`.
+- **Search operators and Smart Tabs.** Filter with `#tag`, `type:table`, `is:pinned`, `has:vars`, `label:amber`, `in:Drafts`, `updated:7d`, `copied:1m`, `sort:copied`, `limit:20`, `-` to exclude and quotes for phrases. Save any query as a Smart Tab: it stays up to date as Cards change, and a Card you create there starts with the query's tag, type and label.
 - **Keyboard first.** Arrow keys move between Cards, `Enter` opens, `C` copies, `Delete` moves to Trash, `Ctrl+V` on the grid creates a Card from the clipboard, `Ctrl+Z` undoes, `?` lists every shortcut.
 - **Grid, list and masonry** views, pin, six colour labels, tags, sort and filter.
 - **Trash** keeps deleted Boxes, Tabs and Cards for 30 days. **Undo** covers edits, moves and reorders.

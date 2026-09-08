@@ -139,7 +139,8 @@ export function BulkBar({ box, tabs, cards, ids, onSelectAll, onClear }: BulkBar
         icon: b.icon || 'box',
         separatorBefore: b.id === (boxes ?? []).find((x) => x.id !== box.id)?.id,
         onSelect: () => {
-          void listTabs(b.id).then((bt) => {
+          void listTabs(b.id).then((all) => {
+            const bt = all.filter((x) => x.kind !== 'smart');
             if (bt.length === 0) toast(t('bulk.noTabs', { box: b.name }), { kind: 'error' });
             else setBoxPick({ box: b, tabs: bt });
           });

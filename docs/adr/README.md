@@ -14,3 +14,4 @@ Format: Context, Decision, Alternatives considered, Consequences.
 | [0007](0007-calendar-build-id.md) | Calendar build id instead of a product version | Accepted |
 | [0008](0008-self-hosted-fonts.md) | Self-hosted IBM Plex Mono and Instrument Serif | Accepted |
 | [0009](0009-in-place-rebuild.md) | Rebuild in the same repository and domain | Accepted |
+| [0010](0010-durable-writes.md) | Repository writes resolve only after IndexedDB has committed | Accepted |

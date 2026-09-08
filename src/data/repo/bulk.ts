@@ -2,10 +2,11 @@ import * as Y from 'yjs';
 import { getDB } from '../db';
 import { newId } from '../ids';
 import { keyAfterAll } from '../order';
-import { flushProjections, withBox } from '../store';
+import { flushProjections, readBox, withBox } from '../store';
 import { cardFromY } from '../codec';
 import { BoxyError, type BoxId, type Card, type CardId, type LabelColor, type TabId } from '../types';
 import { insertCardRaw, normaliseTags } from './cards';
+import { assertManualTab } from './tabs';
 
 /**
  * Bulk operations on a set of cards that live in one Box (the current tab or selection).
@@ -59,7 +60,7 @@ export async function bulkUpdate(boxId: BoxId, ids: CardId[], patch: BulkPatch):
 export async function bulkMoveToTab(boxId: BoxId, ids: CardId[], toTabId: TabId): Promise<number> {
   if (!ids.length) return 0;
   return withBox(boxId, (doc) => {
-    if (!doc.getMap('tabs').has(toTabId)) throw new BoxyError('NotFound', `Tab ${toTabId} not found`);
+    assertManualTab(doc, toTabId);
     const cards = cardsMap(doc);
     const keys: string[] = [];
     cards.forEach((cm) => {
@@ -110,6 +111,7 @@ export async function moveCardsToBox(
     (doc) => Boolean(doc.getMap('box').get('id')) && doc.getMap('tabs').has(toTabId),
   );
   if (!targetOk) throw new BoxyError('NotFound', `Tab ${toTabId} not found in box ${toBoxId}`);
+  await withBox(toBoxId, (doc) => assertManualTab(doc, toTabId));
   const taken = await withBox(fromBoxId, (doc) => {
     const cards = cardsMap(doc);
     const out: Card[] = [];
@@ -183,23 +185,24 @@ export async function undoMove(receipt: MoveReceipt): Promise<void> {
   await flushProjections(receipt.fromBoxId);
 }
 
-/** Moves several cards to Trash as one entry each (so each can be restored alone) but in one transaction. */
+/**
+ * Moves several cards to Trash as one entry each (so each can be restored alone) but in one doc transaction.
+ * The Trash rows are committed before the cards leave the doc (see `removeCard`).
+ */
 export async function bulkTrash(boxId: BoxId, ids: CardId[]): Promise<string[]> {
   if (!ids.length) return [];
   const db = getDB();
   const now = Date.now();
-  const removed = await withBox(boxId, (doc) => {
+  const removed = await readBox(boxId, (doc) => {
     const cards = cardsMap(doc);
     const out: Card[] = [];
     for (const id of ids) {
       const cm = cards.get(id);
-      if (!cm) continue;
-      out.push(cardFromY(boxId, cm));
-      cards.delete(id);
+      if (cm) out.push(cardFromY(boxId, cm));
     }
-    if (out.length) doc.getMap('box').set('updatedAt', now);
     return out;
   });
+  if (!removed.length) return [];
   const trashIds: string[] = [];
   await db.transaction('rw', db.trash, async () => {
     for (const card of removed) {
@@ -216,7 +219,11 @@ export async function bulkTrash(boxId: BoxId, ids: CardId[]): Promise<string[]> 
       });
     }
   });
-  await flushProjections(boxId);
+  await withBox(boxId, (doc) => {
+    const cards = cardsMap(doc);
+    for (const card of removed) cards.delete(card.id);
+    doc.getMap('box').set('updatedAt', now);
+  });
   return trashIds;
 }
 

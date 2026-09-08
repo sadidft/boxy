@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getDB } from './db';
 import { createBox, listBoxes, removeBox, updateBox } from './repo/boxes';
-import { createTab, listTabs, removeTab } from './repo/tabs';
+import { createTab, listTabs, removeTab, updateTab } from './repo/tabs';
 import { createCard, getCard, listCards, moveCard, recordCopy, removeCard, updateCard } from './repo/cards';
 import { listTrash, purgeExpired, restore, TRASH_RETENTION_MS } from './repo/trash';
 import { canUndo, undo, redo } from './repo/undo';
@@ -13,7 +13,11 @@ import type { TextBody } from './types';
 async function seed() {
   const boxId = await createBox({ name: 'Work', icon: 'briefcase', color: 'cyan' });
   const tabId = await createTab(boxId, { name: 'Email' });
-  const c1 = await createCard(boxId, tabId, { title: 'Hello', body: { md: 'Hi {{name}}' }, tags: ['Greeting', 'greeting', '#mail'] });
+  const c1 = await createCard(boxId, tabId, {
+    title: 'Hello',
+    body: { md: 'Hi {{name}}' },
+    tags: ['Greeting', 'greeting', '#mail'],
+  });
   const c2 = await createCard(boxId, tabId, { title: 'Bye', body: { md: 'Bye' } });
   return { boxId, tabId, c1, c2 };
 }
@@ -88,6 +92,35 @@ describe('repositories', () => {
     const boxes = await listBoxes();
     expect(boxes[0]).toMatchObject({ id: boxId, name: 'Work', cardCount: 2 });
     expect(await listTrash()).toHaveLength(0);
+  });
+
+  it('keeps Smart Tabs free of cards and round-trips them through Trash', async () => {
+    const { boxId, tabId, c1 } = await seed();
+    await expect(createTab(boxId, { name: 'Empty query', kind: 'smart' })).rejects.toThrow(/query/);
+    const smart = await createTab(boxId, { name: 'Pinned', kind: 'smart', smartQuery: ' is:pinned ' });
+    expect((await listTabs(boxId)).find((t) => t.id === smart)).toMatchObject({
+      kind: 'smart',
+      smartQuery: 'is:pinned',
+    });
+    await expect(createCard(boxId, smart, { title: 'x', body: { md: '' } })).rejects.toThrow(/Smart Tab/);
+    await expect(moveCard(boxId, c1, smart, null, null)).rejects.toThrow(/Smart Tab/);
+    await expect(updateTab(boxId, tabId, { kind: 'smart', smartQuery: '#x' })).rejects.toThrow(/cannot become/);
+    await updateTab(boxId, smart, { kind: 'manual' });
+    expect((await listTabs(boxId)).find((t) => t.id === smart)).toMatchObject({
+      kind: 'manual',
+      smartQuery: undefined,
+    });
+    await updateTab(boxId, smart, { kind: 'smart', smartQuery: 'type:table' });
+
+    await removeTab(boxId, smart);
+    const item = (await listTrash()).find((x) => x.entityId === smart)!;
+    expect(item.label).toBe('Pinned');
+    await restore(item.id);
+    expect((await listTabs(boxId)).find((t) => t.id === smart)).toMatchObject({
+      kind: 'smart',
+      smartQuery: 'type:table',
+    });
+    expect(await listCards(boxId)).toHaveLength(2);
   });
 
   it('purges Trash after 30 days', async () => {

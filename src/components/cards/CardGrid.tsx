@@ -3,13 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { BoxMeta, Card, LabelColor, Tab, TableBody, TextBody } from '@/data/types';
 import { createCard, moveCard, updateCard } from '@/data/repo/cards';
-import { sortByOrder } from '@/data/order';
 import { labelColors } from '@/styles/tokens';
 import { copyCard, needsFill, trashCard } from '@/app/actions';
-import { toast, useUI, type FilterMode, type SortMode, type ViewMode } from '@/app/ui-store';
+import { toast, useUI, type FilterMode, type ViewMode } from '@/app/ui-store';
 import type { CopyFormat } from '@/core/copy';
 import { markdownToPlain } from '@/core/markdown';
 import { hasDynamicContent } from '@/core/template';
+import { fromCard, matches, parseQuery, sortItems } from '@/core/query';
 import { Button, EmptyState, type MenuItemSpec } from '@/components/ui/primitives';
 import { rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { ReorderPlan } from '@/core/reorder';
@@ -32,34 +32,11 @@ export interface CardGridProps {
   onOpen: (cardId: string) => void;
   onNeedsFill: (card: Card) => void;
   onNewCard: () => void;
+  /** Opens the query editor of a Smart Tab (shown in its empty state). */
+  onEditTab?: () => void;
 }
 
 const GRID_MIN_COL = 280;
-
-export function matchesQuery(card: Card, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return true;
-  const tokens = q.split(/\s+/);
-  const body =
-    card.type === 'text'
-      ? (card.body as TextBody).md
-      : [
-          ...(card.body as TableBody).columns.map((c) => c.name),
-          ...(card.body as TableBody).rows.flatMap((r) => Object.values(r.cells)),
-        ].join(' ');
-  const hay = `${card.title}\n${body}`.toLowerCase();
-  return tokens.every((tok) => {
-    if (tok.startsWith('#')) {
-      const tag = tok.slice(1);
-      return tag ? card.tags.some((x) => x.toLowerCase().includes(tag)) : true;
-    }
-    if (tok === 'is:pinned') return card.pinned;
-    if (tok === 'is:template') return card.type === 'text' && hasDynamicContent((card.body as TextBody).md);
-    if (tok === 'type:table') return card.type === 'table';
-    if (tok === 'type:text') return card.type === 'text';
-    return hay.includes(tok) || card.tags.some((x) => x.toLowerCase().includes(tok));
-  });
-}
 
 export function matchesFilter(card: Card, filter: FilterMode, now = Date.now()): boolean {
   if (filter === 'all') return true;
@@ -72,29 +49,6 @@ export function matchesFilter(card: Card, filter: FilterMode, now = Date.now()):
     return card.tags.some((x) => x.toLowerCase() === tag);
   }
   return true;
-}
-
-export function sortCards(cards: Card[], sort: SortMode): Card[] {
-  const pinnedFirst = (a: Card, b: Card) => Number(b.pinned) - Number(a.pinned);
-  const list = [...cards];
-  switch (sort) {
-    case 'title':
-      return list.sort(
-        (a, b) => pinnedFirst(a, b) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
-      );
-    case 'newest':
-      return list.sort((a, b) => pinnedFirst(a, b) || b.createdAt - a.createdAt);
-    case 'updated':
-      return list.sort((a, b) => pinnedFirst(a, b) || b.updatedAt - a.updatedAt);
-    case 'mostCopied':
-      return list.sort(
-        (a, b) => pinnedFirst(a, b) || b.stats.copyCount - a.stats.copyCount || b.updatedAt - a.updatedAt,
-      );
-    case 'lastCopied':
-      return list.sort((a, b) => pinnedFirst(a, b) || (b.stats.lastCopiedAt ?? 0) - (a.stats.lastCopiedAt ?? 0));
-    default:
-      return sortByOrder(list).sort(pinnedFirst);
-  }
 }
 
 function useColumns(ref: React.RefObject<HTMLElement | null>, view: ViewMode): number {
@@ -118,8 +72,21 @@ function useColumns(ref: React.RefObject<HTMLElement | null>, view: ViewMode): n
   return cols;
 }
 
-export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFill, onNewCard }: CardGridProps) {
+export function CardGrid({
+  box,
+  tab,
+  tabs,
+  cards,
+  selectedId,
+  onOpen,
+  onNeedsFill,
+  onNewCard,
+  onEditTab,
+}: CardGridProps) {
   const { t } = useTranslation();
+  // A Smart Tab hands in cards from several tabs, already in the order its query asked for.
+  const smart = tab.kind === 'smart';
+  const manualTabs = useMemo(() => tabs.filter((x) => x.kind !== 'smart'), [tabs]);
   const view = useUI((s) => s.view);
   const sort = useUI((s) => s.sort);
   const filter = useUI((s) => s.filter);
@@ -135,14 +102,16 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   const scrollRef = useRef<HTMLDivElement>(null);
   const cols = useColumns(scrollRef, view);
 
-  const visible = useMemo(
-    () =>
-      sortCards(
-        cards.filter((c) => matchesFilter(c, filter) && matchesQuery(c, query)),
-        sort,
-      ),
-    [cards, filter, query, sort],
-  );
+  // The search field speaks the same language as a Smart Tab (operators, negation, sort:, limit:).
+  // In a Smart Tab the manual sort keeps the order its query produced.
+  const visible = useMemo(() => {
+    const q = parseQuery(query);
+    const ctx = { now: Date.now(), tabs: manualTabs, scope: 'box' as const };
+    const kept = cards.filter((c) => matchesFilter(c, filter) && matches(fromCard(c), q, ctx));
+    const key = q.sort ?? (smart && sort === 'manual' ? null : sort);
+    const sorted = key ? sortItems(kept, key, fromCard, ctx) : kept;
+    return q.limit ? sorted.slice(0, q.limit) : sorted;
+  }, [cards, filter, query, sort, smart, manualTabs]);
 
   // Selection lives per tab; drop ids that left the tab (moved, trashed, filtered out of existence).
   useEffect(() => {
@@ -247,7 +216,7 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
 
   const menuFor = useCallback(
     (card: Card): MenuItemSpec[] => {
-      const otherTabs = tabs.filter((x) => x.id !== card.tabId);
+      const otherTabs = manualTabs.filter((x) => x.id !== card.tabId);
       return [
         { id: 'open', label: t('cards.openCard'), icon: 'pencil', onSelect: () => onOpen(card.id) },
         { id: 'select', label: t('cards.select'), icon: 'square-check', onSelect: () => toggleSelected(card.id, true) },
@@ -322,7 +291,7 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
       ];
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tabs, box.id, onOpen, t, toggleSelected],
+    [manualTabs, box.id, onOpen, t, toggleSelected],
   );
 
   const copyMenuFor = useCallback(
@@ -403,7 +372,7 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   // Pointer and keyboard reordering: only in the order the store keeps (manual sort) and outside masonry,
   // whose column balancing does not follow the list order. Filters and search keep it available: the
   // neighbours come from the visible list and the new key is written between them.
-  const sortable = sort === 'manual' && view !== 'masonry';
+  const sortable = sort === 'manual' && view !== 'masonry' && !smart;
   const persistReorder = useCallback(
     async (plan: ReorderPlan<Card>) => {
       try {
@@ -466,7 +435,7 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   const bulkBar = selecting ? (
     <BulkBar
       box={box}
-      tabs={tabs.filter((x) => x.id !== tab.id)}
+      tabs={manualTabs.filter((x) => x.id !== tab.id)}
       cards={visible}
       ids={visible.filter((c) => selectedIds.has(c.id)).map((c) => c.id)}
       onSelectAll={selectAllVisible}
@@ -477,16 +446,40 @@ export function CardGrid({ box, tab, tabs, cards, selectedId, onOpen, onNeedsFil
   if (cards.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <EmptyState
-          icon="layout-grid"
-          title={t('shell.emptyTitle')}
-          body={t('shell.emptyBody', { shortcut: 'Ctrl+V' })}
-          action={
-            <Button variant="primary" icon="plus" onClick={onNewCard}>
-              {t('palette.cmdNewCard')}
-            </Button>
-          }
-        />
+        {smart ? (
+          <EmptyState
+            icon="sparkles"
+            title={t('smart.emptyTitle')}
+            body={
+              <>
+                {t('smart.emptyBody')} <code className="var">{tab.smartQuery}</code>
+              </>
+            }
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                {onEditTab ? (
+                  <Button icon="pencil" onClick={onEditTab}>
+                    {t('smart.editQuery')}
+                  </Button>
+                ) : null}
+                <Button variant="primary" icon="plus" onClick={onNewCard}>
+                  {t('palette.cmdNewCard')}
+                </Button>
+              </div>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon="layout-grid"
+            title={t('shell.emptyTitle')}
+            body={t('shell.emptyBody', { shortcut: 'Ctrl+V' })}
+            action={
+              <Button variant="primary" icon="plus" onClick={onNewCard}>
+                {t('palette.cmdNewCard')}
+              </Button>
+            }
+          />
+        )}
       </div>
     );
   }
