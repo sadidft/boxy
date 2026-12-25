@@ -4,13 +4,14 @@ import { Link, Outlet, useLocation, useNavigate, useParams, useRouterState } fro
 import type { Card } from '@/data/types';
 import { getCard } from '@/data/repo/cards';
 import { canRedo, canUndo, redo, undo } from '@/data/repo/undo';
-import { useBoxes, useRecentCopied, useTabs } from '@/hooks/data';
+import { useBox, useBoxes, useRecentCopied, useTabs } from '@/hooks/data';
 import { useSettings } from '@/app/settings-store';
-import { useUI } from '@/app/ui-store';
+import { toast, useUI } from '@/app/ui-store';
 import { usePwa } from '@/app/pwa';
 import { ShellContext, useShell, type ShellActions } from '@/app/shell-context';
-import { copyCardById, copyCard } from '@/app/actions';
+import { copyCardById, copyCard, setBoxArchived } from '@/app/actions';
 import { exportAll } from '@/app/backup';
+import { QuickCapture } from '@/components/dialogs/QuickCapture';
 import { getDB } from '@/data/db';
 import { Rail } from '@/components/shell/Rail';
 import { BoxDialog } from '@/components/dialogs/BoxDialog';
@@ -37,9 +38,11 @@ export function AppShell() {
   const location = useLocation();
   const params = useParams({ strict: false }) as { boxId?: string; tabId?: string; cardId?: string };
   const boxes = useBoxes();
+  const currentBox = useBox(params.boxId);
   const tabs = useTabs(params.boxId);
   const [fillCard, setFillCard] = useState<Card | null>(null);
   const [boxDialog, setBoxDialog] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const newCardRef = useRef<(() => void) | null>(null);
   const openPalette = useUI((s) => s.openPalette);
   const paletteOpen = useUI((s) => s.paletteOpen);
@@ -101,6 +104,7 @@ export function AppShell() {
   const commands = useMemo<Command[]>(() => {
     const list: Command[] = [
       { id: 'new-card', label: t('palette.cmdNewCard'), icon: 'plus', shortcut: `${modKey}+N`, run: () => shellActions.newCard() },
+      { id: 'capture', label: t('palette.cmdCapture'), icon: 'zap', shortcut: `${modKey}+Shift+N`, keywords: 'quick capture note inbox', run: () => setCaptureOpen(true) },
       { id: 'new-tab', label: t('palette.cmdNewTab'), icon: 'folder-plus', run: () => document.dispatchEvent(new CustomEvent('boxy:new-tab')) },
       { id: 'new-smart-tab', label: t('smart.cmdNewSmartTab'), icon: 'sparkles', keywords: 'smart query saved search filter', run: () => document.dispatchEvent(new CustomEvent('boxy:new-smart-tab', { detail: '' })) },
       { id: 'new-box', label: t('palette.cmdNewBox'), icon: 'box', run: () => setBoxDialog(true) },
@@ -118,10 +122,38 @@ export function AppShell() {
       { id: 'import', label: t('palette.cmdImport'), icon: 'arrow-down-to-line', run: () => void navigate({ to: '/import' }) },
       { id: 'export', label: t('palette.cmdExport'), icon: 'download', run: () => void exportAll() },
       { id: 'shortcuts', label: t('palette.cmdShortcuts'), icon: 'keyboard', shortcut: '?', run: () => setShortcutsOpen(true) },
+      { id: 'snapshot', label: t('palette.cmdSnapshot'), icon: 'camera', keywords: 'backup snapshot', run: () => void import('@/app/backup').then((m) => m.snapshotNow()).then(() => toast(t('storage.snapshotSaved'), { kind: 'success' })) },
     ];
+    if (currentBox) {
+      const boxId = currentBox.id;
+      list.push(
+        { id: 'export-box', label: `${t('palette.cmdExportBox')}: ${currentBox.name}`, icon: 'download', keywords: 'export box', run: () => void import('@/app/backup').then((m) => m.exportBox(boxId, currentBox.name)) },
+        {
+          id: 'archive-box',
+          label: `${currentBox.archived ? t('palette.cmdUnarchiveBox') : t('palette.cmdArchiveBox')}: ${currentBox.name}`,
+          icon: currentBox.archived ? 'archive-restore' : 'archive',
+          keywords: 'archive hide box',
+          run: () => void setBoxArchived(boxId, currentBox.name, !currentBox.archived).then((next) => (next && next !== boxId ? navigate({ to: '/b/$boxId', params: { boxId: next } }) : next ? undefined : navigate({ to: '/' }))),
+        },
+      );
+      for (const tab of tabs ?? []) list.push({ id: `tab-${tab.id}`, label: `${t('palette.cmdGoTab')}: ${tab.name}`, icon: tab.kind === 'smart' ? 'sparkles' : 'folder', keywords: tab.name, detail: tab.id === params.tabId ? t('palette.current') : undefined, run: () => void navigate({ to: '/b/$boxId/t/$tabId', params: { boxId, tabId: tab.id } }) });
+    }
     for (const b of boxes ?? []) list.push({ id: `go-${b.id}`, label: `${t('palette.cmdGoBox')}: ${b.name}`, icon: b.icon || 'box', keywords: b.name, run: () => void navigate({ to: '/b/$boxId', params: { boxId: b.id } }) });
+    const themes = [
+      ['system', t('settings.themeSystem')],
+      ['dark', t('settings.themeDark')],
+      ['light', t('settings.themeLight')],
+      ['hc', t('settings.themeHc')],
+    ] as const;
+    for (const [value, label] of themes) list.push({ id: `theme-${value}`, label: `${t('settings.theme')}: ${label}`, icon: value === 'light' ? 'sun' : value === 'dark' ? 'moon' : value === 'hc' ? 'contrast' : 'monitor', keywords: 'theme appearance', detail: settings.theme === value ? t('palette.current') : undefined, run: () => void update({ theme: value }) });
+    const locales = [
+      ['auto', t('settings.languageAuto')],
+      ['en', t('settings.languageEn')],
+      ['id', t('settings.languageId')],
+    ] as const;
+    for (const [value, label] of locales) list.push({ id: `locale-${value}`, label: `${t('settings.language')}: ${label}`, icon: 'languages', keywords: 'language bahasa locale', detail: settings.locale === value ? t('palette.current') : undefined, run: () => void update({ locale: value }) });
     return list;
-  }, [t, shellActions, params.boxId, navigate, openPalette, setView, cycleTheme, update, settings.density, setShortcutsOpen, boxes]);
+  }, [t, shellActions, params.boxId, params.tabId, navigate, openPalette, setView, cycleTheme, update, settings.density, settings.theme, settings.locale, setShortcutsOpen, boxes, currentBox, tabs]);
 
   // Global shortcuts.
   useEffect(() => {
@@ -135,6 +167,11 @@ export function AppShell() {
       if (mod && !e.shiftKey && e.key.toLowerCase() === 'n') {
         e.preventDefault();
         shellActions.newCard();
+        return;
+      }
+      if (mod && e.shiftKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setCaptureOpen(true);
         return;
       }
       if (mod && e.shiftKey && e.key.toLowerCase() === 'l') {
@@ -197,6 +234,7 @@ export function AppShell() {
       <ShellContext.Provider value={shellActions}>
         <Outlet />
         <FillDialog card={fillCard} onClose={() => setFillCard(null)} />
+        <QuickCapture open={captureOpen} onOpenChange={setCaptureOpen} currentBoxId={params.boxId} currentTabId={params.tabId} />
         <Toaster />
       </ShellContext.Provider>
     );
@@ -232,6 +270,7 @@ export function AppShell() {
       </div>
       <Palette commands={commands} onNeedsFill={openFillById} />
       <FillDialog card={fillCard} onClose={() => setFillCard(null)} />
+      <QuickCapture open={captureOpen} onOpenChange={setCaptureOpen} currentBoxId={params.boxId} currentTabId={params.tabId} />
       <BoxDialog open={boxDialog} onOpenChange={setBoxDialog} onCreated={(id) => void navigate({ to: '/b/$boxId', params: { boxId: id } })} />
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} title={t('shell.shortcutsHelp')} width="lg">
         <ShortcutList />

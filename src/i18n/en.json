@@ -569,7 +569,14 @@
     "cmdVariables": "Global values and counters",
     "copyAction": "Copy",
     "openAction": "Open",
-    "resultsFrom": "Results from all Boxes"
+    "resultsFrom": "Results from all Boxes",
+    "cmdCapture": "Quick capture",
+    "cmdSnapshot": "Back up now (local snapshot)",
+    "cmdExportBox": "Export this Box",
+    "cmdArchiveBox": "Archive this Box",
+    "cmdUnarchiveBox": "Bring back this Box",
+    "cmdGoTab": "Go to Tab",
+    "current": "current"
   },
   "errors": {
     "notFound": "Not found",
@@ -690,7 +697,8 @@
     "saveAndCopy": "Copy while editing",
     "insertVariable": "Insert a variable while editing",
     "bold": "Bold while editing",
-    "italic": "Italic while editing"
+    "italic": "Italic while editing",
+    "quickCapture": "Quick capture from anywhere"
   },
   "bulk": {
     "title_one": "{{count}} selected",
@@ -727,5 +735,19 @@
     "end": "{{name}} dropped at position {{position}} of {{count}}.",
     "cancel": "Reordering of {{name}} cancelled.",
     "reorderHint": "Drag Cards to reorder them; Space on a focused Card picks it up. Available with the Manual sort in Grid and List."
+  },
+  "capture": {
+    "title": "Quick capture",
+    "hint": "File a thought as a Card without leaving this screen. The first line becomes the title.",
+    "placeholder": "Type or paste here",
+    "text": "Card text",
+    "box": "Box",
+    "tab": "Tab",
+    "save": "Save Card",
+    "saves": "saves",
+    "saved": "Saved to {{box}} / {{tab}}",
+    "open": "Open",
+    "noTabs": "This Box has no regular Tab yet; one named \"{{name}}\" will be created.",
+    "inboxTab": "Inbox"
   }
 }

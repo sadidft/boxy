@@ -560,7 +560,14 @@
     "cmdVariables": "Nilai global dan counter",
     "copyAction": "Salin",
     "openAction": "Buka",
-    "resultsFrom": "Hasil dari semua Box"
+    "resultsFrom": "Hasil dari semua Box",
+    "cmdCapture": "Tangkap cepat",
+    "cmdSnapshot": "Cadangkan sekarang (snapshot lokal)",
+    "cmdExportBox": "Ekspor Box ini",
+    "cmdArchiveBox": "Arsipkan Box ini",
+    "cmdUnarchiveBox": "Kembalikan Box ini",
+    "cmdGoTab": "Ke Tab",
+    "current": "aktif"
   },
   "errors": {
     "notFound": "Tidak ditemukan",
@@ -681,7 +688,8 @@
     "saveAndCopy": "Salin saat menyunting",
     "insertVariable": "Sisipkan variabel saat mengedit",
     "bold": "Tebal saat mengedit",
-    "italic": "Miring saat mengedit"
+    "italic": "Miring saat mengedit",
+    "quickCapture": "Tangkap cepat dari mana saja"
   },
   "bulk": {
     "title_other": "{{count}} dipilih",
@@ -709,5 +717,19 @@
     "end": "{{name}} diletakkan di posisi {{position}} dari {{count}}.",
     "cancel": "Pengurutan {{name}} dibatalkan.",
     "reorderHint": "Seret Card untuk mengubah urutan; Spasi pada Card yang fokus mengangkatnya. Tersedia pada urutan Manual di tampilan Grid dan List."
+  },
+  "capture": {
+    "title": "Tangkap cepat",
+    "hint": "Simpan ide sebagai Card tanpa meninggalkan layar ini. Baris pertama menjadi judul.",
+    "placeholder": "Ketik atau tempel di sini",
+    "text": "Teks Card",
+    "box": "Box",
+    "tab": "Tab",
+    "save": "Simpan Card",
+    "saves": "menyimpan",
+    "saved": "Tersimpan di {{box}} / {{tab}}",
+    "open": "Buka",
+    "noTabs": "Box ini belum punya Tab biasa; Tab bernama \"{{name}}\" akan dibuat.",
+    "inboxTab": "Inbox"
   }
 }

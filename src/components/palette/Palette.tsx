@@ -20,6 +20,8 @@ export interface Command {
   label: string;
   icon: string;
   shortcut?: string;
+  /** Short state shown at the right, e.g. "current". */
+  detail?: string;
   keywords?: string;
   run: () => void;
 }
@@ -66,7 +68,7 @@ export function Palette({ commands, onNeedsFill }: { commands: Command[]; onNeed
     if (mode === 'commands') {
       return commands
         .filter((c) => !needle || `${c.label} ${c.keywords ?? ''}`.toLowerCase().includes(needle))
-        .map((c) => ({ key: `cmd-${c.id}`, icon: <Icon name={c.icon} size={16} className="text-muted" />, title: c.label, trailing: c.shortcut ? <span className="text-[0.8em] text-dim">{c.shortcut}</span> : undefined, run: c.run }));
+        .map((c) => ({ key: `cmd-${c.id}`, icon: <Icon name={c.icon} size={16} className="text-muted" />, title: c.label, trailing: c.shortcut || c.detail ? <span className="text-[0.8em] text-dim">{c.detail ?? c.shortcut}</span> : undefined, run: c.run }));
     }
     if (mode === 'tags') {
       return (tags ?? [])

@@ -10,6 +10,7 @@ export const SHORTCUTS: { group: 'groupNavigation' | 'groupCards' | 'groupEditin
   { group: 'groupNavigation', key: 'prevTab', keys: `${modKey}+[` },
   { group: 'groupNavigation', key: 'help', keys: '?' },
   { group: 'groupCards', key: 'newCard', keys: `${modKey}+N` },
+  { group: 'groupCards', key: 'quickCapture', keys: `${modKey}+Shift+N` },
   { group: 'groupCards', key: 'moveFocus', keys: 'Arrows' },
   { group: 'groupCards', key: 'openCard', keys: 'Enter' },
   { group: 'groupCards', key: 'copyCard', keys: 'C' },
