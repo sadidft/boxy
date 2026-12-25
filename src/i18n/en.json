@@ -380,7 +380,8 @@
     "madeBy": "Made by Rafif Sadid",
     "offlineReady": "Works offline",
     "domain": "boxy.sadid.my.id",
-    "backToApp": "Back to Boxy"
+    "backToApp": "Back to Boxy",
+    "tags": "Tags"
   },
   "storage": {
     "modeTitle": "Where your data lives",
@@ -576,7 +577,8 @@
     "cmdArchiveBox": "Archive this Box",
     "cmdUnarchiveBox": "Bring back this Box",
     "cmdGoTab": "Go to Tab",
-    "current": "current"
+    "current": "current",
+    "manageTags": "Manage tags: rename, merge, remove"
   },
   "errors": {
     "notFound": "Not found",
@@ -749,5 +751,26 @@
     "open": "Open",
     "noTabs": "This Box has no regular Tab yet; one named \"{{name}}\" will be created.",
     "inboxTab": "Inbox"
+  },
+  "tags": {
+    "title": "Tags in use",
+    "hint": "Rename a tag everywhere at once, or merge two by giving one the other's name. Smart Tab queries follow.",
+    "filter": "Filter tags",
+    "empty": "No tags yet. Add some to Cards and they show up here.",
+    "newName": "New tag name",
+    "renameHint": "Applies to every Card in every Box.",
+    "mergeHint_one": "Merges into #{{tag}} ({{count}} Card).",
+    "mergeHint_other": "Merges into #{{tag}} ({{count}} Cards).",
+    "merge": "Merge",
+    "renamed_one": "#{{from}} is now #{{to}} on {{count}} Card.",
+    "renamed_other": "#{{from}} is now #{{to}} on {{count}} Cards.",
+    "merged_one": "#{{from}} merged into #{{to}} on {{count}} Card.",
+    "merged_other": "#{{from}} merged into #{{to}} on {{count}} Cards.",
+    "removed_one": "#{{tag}} removed from {{count}} Card.",
+    "removed_other": "#{{tag}} removed from {{count}} Cards.",
+    "removeTitle": "Remove #{{tag}}?",
+    "removeDesc_one": "The tag comes off {{count}} Card and out of Smart Tab queries. The Card itself stays.",
+    "removeDesc_other": "The tag comes off {{count}} Cards and out of Smart Tab queries. The Cards themselves stay.",
+    "removeUndo": "Undo on the toast puts it back exactly."
   }
 }

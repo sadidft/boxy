@@ -374,7 +374,8 @@
     "madeBy": "Dibuat oleh Rafif Sadid",
     "offlineReady": "Bisa dipakai offline",
     "domain": "boxy.sadid.my.id",
-    "backToApp": "Kembali ke Boxy"
+    "backToApp": "Kembali ke Boxy",
+    "tags": "Tag"
   },
   "storage": {
     "modeTitle": "Tempat data disimpan",
@@ -567,7 +568,8 @@
     "cmdArchiveBox": "Arsipkan Box ini",
     "cmdUnarchiveBox": "Kembalikan Box ini",
     "cmdGoTab": "Ke Tab",
-    "current": "aktif"
+    "current": "aktif",
+    "manageTags": "Kelola tag: ubah nama, gabungkan, hapus"
   },
   "errors": {
     "notFound": "Tidak ditemukan",
@@ -731,5 +733,21 @@
     "open": "Buka",
     "noTabs": "Box ini belum punya Tab biasa; Tab bernama \"{{name}}\" akan dibuat.",
     "inboxTab": "Inbox"
+  },
+  "tags": {
+    "title": "Tag yang dipakai",
+    "hint": "Ubah nama tag di semua tempat sekaligus, atau gabungkan dua tag dengan memberi nama yang sama. Query Smart Tab ikut berubah.",
+    "filter": "Saring tag",
+    "empty": "Belum ada tag. Tambahkan ke Card dan tag muncul di sini.",
+    "newName": "Nama tag baru",
+    "renameHint": "Berlaku untuk semua Card di semua Box.",
+    "mergeHint_other": "Digabung ke #{{tag}} ({{count}} Card).",
+    "merge": "Gabungkan",
+    "renamed_other": "#{{from}} kini #{{to}} pada {{count}} Card.",
+    "merged_other": "#{{from}} digabung ke #{{to}} pada {{count}} Card.",
+    "removed_other": "#{{tag}} dihapus dari {{count}} Card.",
+    "removeTitle": "Hapus #{{tag}}?",
+    "removeDesc_other": "Tag dilepas dari {{count}} Card dan dari query Smart Tab. Card-nya sendiri tetap ada.",
+    "removeUndo": "Undo di toast mengembalikannya persis seperti semula."
   }
 }

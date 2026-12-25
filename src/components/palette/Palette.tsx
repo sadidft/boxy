@@ -71,10 +71,12 @@ export function Palette({ commands, onNeedsFill }: { commands: Command[]; onNeed
         .map((c) => ({ key: `cmd-${c.id}`, icon: <Icon name={c.icon} size={16} className="text-muted" />, title: c.label, trailing: c.shortcut || c.detail ? <span className="text-[0.8em] text-dim">{c.detail ?? c.shortcut}</span> : undefined, run: c.run }));
     }
     if (mode === 'tags') {
-      return (tags ?? [])
+      const rows: Item[] = (tags ?? [])
         .filter((x) => !needle || x.tag.toLowerCase().includes(needle))
         .slice(0, 50)
         .map((x) => ({ key: `tag-${x.tag}`, icon: <Icon name="hash" size={16} className="text-muted" />, title: `#${x.tag}`, subtitle: t('common.cards', { count: x.count }), run: () => setQ(`#${x.tag} `) }));
+      rows.push({ key: 'tags-manage', icon: <Icon name="tags" size={16} className="text-muted" />, title: t('palette.manageTags'), run: () => void navigate({ to: '/settings/$section', params: { section: 'tags' } }) });
+      return rows;
     }
     if (mode === 'boxes') {
       return (boxes ?? [])

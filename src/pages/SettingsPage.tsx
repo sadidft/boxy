@@ -19,12 +19,13 @@ import { ImportPanel } from '@/components/import/ImportPanel';
 import { destroyAllData } from '@/app/reset';
 import { ShortcutList } from '@/components/shell/ShortcutList';
 import { SETTINGS_SECTIONS, type SettingsSection } from '@/pages/settings-sections';
+import { TagsSection } from '@/pages/settings/TagsSection';
 
 export { SETTINGS_SECTIONS, type SettingsSection };
 
 
-const sectionIcon: Record<SettingsSection, string> = { appearance: 'palette', storage: 'database', variables: 'braces', shortcuts: 'keyboard', 'import-export': 'arrow-left-right', privacy: 'shield', about: 'info' };
-const sectionKey: Record<SettingsSection, string> = { appearance: 'settings.appearance', storage: 'settings.storage', variables: 'settings.variables', shortcuts: 'settings.shortcuts', 'import-export': 'settings.importExport', privacy: 'settings.privacy', about: 'settings.about' };
+const sectionIcon: Record<SettingsSection, string> = { appearance: 'palette', storage: 'database', variables: 'braces', tags: 'tags', shortcuts: 'keyboard', 'import-export': 'arrow-left-right', privacy: 'shield', about: 'info' };
+const sectionKey: Record<SettingsSection, string> = { appearance: 'settings.appearance', storage: 'settings.storage', variables: 'settings.variables', tags: 'settings.tags', shortcuts: 'settings.shortcuts', 'import-export': 'settings.importExport', privacy: 'settings.privacy', about: 'settings.about' };
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -84,7 +85,7 @@ export function SettingsPage({ section }: { section: SettingsSection }) {
             ))}
           </div>
           <div className="mx-auto max-w-2xl p-3 sm:p-5">
-            {valid === 'appearance' ? <Appearance /> : valid === 'storage' ? <Storage /> : valid === 'variables' ? <Variables /> : valid === 'shortcuts' ? <Shortcuts /> : valid === 'import-export' ? <ImportExport /> : valid === 'privacy' ? <Privacy /> : <About />}
+            {valid === 'appearance' ? <Appearance /> : valid === 'storage' ? <Storage /> : valid === 'variables' ? <Variables /> : valid === 'tags' ? <TagsSection Section={Section} Row={Row} /> : valid === 'shortcuts' ? <Shortcuts /> : valid === 'import-export' ? <ImportExport /> : valid === 'privacy' ? <Privacy /> : <About />}
           </div>
         </div>
       </div>
