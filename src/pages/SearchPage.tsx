@@ -7,7 +7,8 @@ import { useBoxes } from '@/hooks/data';
 import { useFormat } from '@/hooks/format';
 import { useShell } from '@/app/shell-context';
 import { copyCardById } from '@/app/actions';
-import { buildIndex, searchIndex } from '@/core/search';
+import { searchIndex } from '@/core/search';
+import { syncIndex } from '@/core/search/cache';
 import { Icon } from '@/components/ui/Icon';
 import { Button, EmptyState } from '@/components/ui/primitives';
 import { PageHeader } from '@/components/shell/PageHeader';
@@ -22,7 +23,7 @@ export function SearchPage({ initialQuery }: { initialQuery: string }) {
   const rows = useLiveQuery(() => getDB().cards_index.toArray(), []);
   const boxes = useBoxes(true);
   const boxNames = useMemo(() => new Map((boxes ?? []).map((b) => [b.id, b.name])), [boxes]);
-  const index = useMemo(() => (rows && rows.length ? buildIndex(rows) : null), [rows]);
+  const index = useMemo(() => (rows && rows.length ? syncIndex(rows) : null), [rows]);
   const hits = useMemo(() => (rows ? searchIndex(index, rows, boxNames, q, 200) : []), [rows, index, boxNames, q]);
 
   return (

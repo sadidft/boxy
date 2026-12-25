@@ -9,7 +9,8 @@ import { useAllTags, useBoxes } from '@/hooks/data';
 import { useUI } from '@/app/ui-store';
 import { useSettings } from '@/app/settings-store';
 import { copyCardById } from '@/app/actions';
-import { buildIndex, searchIndex } from '@/core/search';
+import { searchIndex } from '@/core/search';
+import { syncIndex } from '@/core/search/cache';
 import { Icon } from '@/components/ui/Icon';
 import { Kbd } from '@/components/ui/primitives';
 import { BoxAvatar } from '@/components/shell/Rail';
@@ -49,7 +50,7 @@ export function Palette({ commands, onNeedsFill }: { commands: Command[]; onNeed
   const boxes = useBoxes(true);
   const tags = useAllTags();
   const rows = useLiveQuery(() => (open ? getDB().cards_index.toArray() : Promise.resolve([] as CardIndex[])), [open]);
-  const index = useMemo(() => (rows && rows.length ? buildIndex(rows) : null), [rows]);
+  const index = useMemo(() => (rows && rows.length ? syncIndex(rows) : null), [rows]);
   const boxNames = useMemo(() => new Map((boxes ?? []).map((b) => [b.id, b.name])), [boxes]);
   const lastBoxId = useSettings((s) => s.settings.lastBoxId);
 
