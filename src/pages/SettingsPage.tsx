@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSettings } from '@/app/settings-store';
 import { usePwa, storageEstimate } from '@/app/pwa';
+import { DOCS_URL, REPO_URL } from '@/app/links';
 import { downloadSnapshot, exportAll, exportBox, exportCsv, exportMarkdownZip, listSnapshots, snapshotNow } from '@/app/backup';
 import { toast, useUI } from '@/app/ui-store';
 import { getDB } from '@/data/db';
@@ -498,8 +499,13 @@ function About() {
             {applyUpdate ? t('pwa.reload') : t('settings.checkUpdate')}
           </Button>
         </Row>
+        <Row label={t('settings.docs')} hint={t('settings.docsHint')}>
+          <a className="btn btn-sm" href={DOCS_URL} target="_blank" rel="noopener noreferrer">
+            <Icon name="book-open" size={14} /> {t('common.open')}
+          </a>
+        </Row>
         <Row label={t('settings.repo')}>
-          <a className="btn btn-sm" href="https://github.com/sadidft/boxy" target="_blank" rel="noopener noreferrer">
+          <a className="btn btn-sm" href={REPO_URL} target="_blank" rel="noopener noreferrer">
             <Icon name="github" size={14} /> GitHub
           </a>
         </Row>

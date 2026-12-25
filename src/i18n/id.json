@@ -367,6 +367,8 @@
     "installHint": "Dapatkan jendela sendiri, ikon, dan bisa dibuka saat offline.",
     "installUnavailable": "Gunakan menu browser untuk memasang Boxy.",
     "repo": "Kode sumber",
+    "docs": "Dokumentasi",
+    "docsHint": "Cara kerja Boxy: template, rumus, bahasa pencarian, cadangan.",
     "licenses": "Lisensi open source",
     "rerunOnboarding": "Tampilkan lagi layar sambutan",
     "checkUpdate": "Periksa pembaruan",
@@ -592,6 +594,7 @@
     "current": "aktif",
     "manageTags": "Kelola tag: ubah nama, gabungkan, hapus",
     "cmdWhatsNew": "Yang baru",
+    "cmdDocs": "Buka dokumentasi",
     "cmdMoveCard": "Pindahkan Card ini ke",
     "cmdMoveSelection_other": "Pindahkan {{count}} Card terpilih ke"
   },
@@ -721,7 +724,8 @@
     "insertVariable": "Sisipkan variabel saat mengedit",
     "bold": "Tebal saat mengedit",
     "italic": "Miring saat mengedit",
-    "quickCapture": "Tangkap cepat dari mana saja"
+    "quickCapture": "Tangkap cepat dari mana saja",
+    "docsLink": "Dokumentasi lengkap"
   },
   "bulk": {
     "title_other": "{{count}} dipilih",

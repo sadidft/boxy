@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { modKey } from '@/hooks/format';
 import { Shortcut } from '@/components/ui/primitives';
+import { docsUrl } from '@/app/links';
+import { Icon } from '@/components/ui/Icon';
 
 export const SHORTCUTS: { group: 'groupNavigation' | 'groupCards' | 'groupEditing'; key: string; keys: string }[] = [
   { group: 'groupNavigation', key: 'palette', keys: `${modKey}+K` },
@@ -30,20 +32,34 @@ export function ShortcutList() {
   const { t } = useTranslation();
   const groups = ['groupNavigation', 'groupCards', 'groupEditing'] as const;
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
-      {groups.map((g) => (
-        <div key={g}>
-          <h3 className="mb-1.5 text-[0.8em] font-semibold tracking-wider text-dim uppercase">{t(`settings.${g}`)}</h3>
-          <ul className="space-y-1.5">
-            {SHORTCUTS.filter((s) => s.group === g).map((s) => (
-              <li key={s.key} className="flex items-center justify-between gap-3 text-[0.92em]">
-                <span className="text-muted">{t(`shortcuts.${s.key}`)}</span>
-                <Shortcut keys={s.keys} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+    <div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {groups.map((g) => (
+          <div key={g}>
+            <h3 className="mb-1.5 text-[0.8em] font-semibold tracking-wider text-dim uppercase">
+              {t(`settings.${g}`)}
+            </h3>
+            <ul className="space-y-1.5">
+              {SHORTCUTS.filter((s) => s.group === g).map((s) => (
+                <li key={s.key} className="flex items-center justify-between gap-3 text-[0.92em]">
+                  <span className="text-muted">{t(`shortcuts.${s.key}`)}</span>
+                  <Shortcut keys={s.keys} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[0.85em] text-dim">
+        <a
+          className="inline-flex items-center gap-1.5 text-accent hover:underline"
+          href={docsUrl('shortcuts')}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Icon name="book-open" size={13} /> {t('shortcuts.docsLink')}
+        </a>
+      </p>
     </div>
   );
 }

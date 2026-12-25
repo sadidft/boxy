@@ -7,7 +7,7 @@
 <p align="center"><strong>Your snippets, offline first.</strong></p>
 
 <p align="center">
-  <a href="https://boxy.sadid.my.id">boxy.sadid.my.id</a>
+  <a href="https://boxy.sadid.my.id">boxy.sadid.my.id</a> &middot; <a href="https://sadidft.github.io/boxy/docs/">Docs</a>
 </p>
 
 Boxy keeps the text you paste more than once: replies, commands, templates with variables, small tables with formulas.
@@ -25,7 +25,7 @@ opt-in and planned in later phases (see `docs/`).
 - **Palette** (`Ctrl+K`): search across all Boxes, run commands with `>`, jump to tags with `#`, to Boxes with `@`.
 - **Search operators and Smart Tabs.** Filter with `#tag`, `type:table`, `is:pinned`, `has:vars`, `label:amber`, `in:Drafts`, `updated:7d`, `copied:1m`, `sort:copied`, `limit:20`, `-` to exclude and quotes for phrases. Save any query as a Smart Tab: it stays up to date as Cards change, and a Card you create there starts with the query's tag, type and label.
 - **Keyboard first.** Arrow keys move between Cards, `Enter` opens, `C` copies, `Delete` moves to Trash, `Ctrl+V` on the grid creates a Card from the clipboard, `Ctrl+Z` undoes, `?` lists every shortcut.
-- **Grid, list and masonry** views, pin, six colour labels, tags, sort and filter.
+- **Grid, list and masonry** views, pin, eight colour labels, tags, sort and filter.
 - **Trash** keeps deleted Boxes, Tabs and Cards for 30 days. **Undo** covers edits, moves and reorders.
 - **Backups.** Export everything or one Box as JSON, as a zip of Markdown files (one per Card, front matter included) or as CSV. A snapshot is stored locally once a day (last seven are kept). JSON import merges or replaces, and downloads a backup before replacing; Markdown and CSV import match existing Boxes, Tabs and Cards instead of duplicating them.
 - **Moving from the previous Boxy.** Open the old site and choose "Move to the new Boxy", or import its export file. Tables that lived inside text Cards become Table Cards.
@@ -63,6 +63,7 @@ The first Playwright run needs `npx playwright install chromium`.
 brand/            tokens.json (single source of colour), logo sources, fonts
 docs/             glossary, ADRs, regression table, legacy fixtures used by tests
 e2e/              Playwright specs and the stand-in for the previous Boxy (handoff)
+legacy-site/      the handoff page and the user docs, published to GitHub Pages
 scripts/          brand pipeline, copy linter, legacy fixture generator
 src/app/          settings, UI state, actions, backup, PWA glue
 src/components/   shell, cards, editor, palette, import, dialogs, primitives

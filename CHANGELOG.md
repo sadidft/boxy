@@ -4,6 +4,13 @@ What changed in Boxy, newest first. Generated from `src/content/changelog.json` 
 the same entries appear under Settings > About > What's new. Builds are identified by the calendar build id on
 the About page, not by a version number.
 
+## Docs
+
+September 2026 (`2026-09-docs`)
+
+- A docs page at sadidft.github.io/boxy/docs explains templates and variables, table formulas, the search language, shortcuts, backups and privacy.
+- Open it from Settings > About, from the shortcut list (?) or with >docs in the palette.
+
 ## Move Cards to any Box
 
 September 2026 (`2026-09-move-anywhere`)

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="How Boxy works: Boxes, Tabs and Cards, templates with variables, table formulas, the search language, keyboard shortcuts, backups and privacy." />
+    <title>Boxy docs</title>
+    <link rel="icon" href="../logo.svg" type="image/svg+xml" />
+    <style>
+      :root { color-scheme: dark; --bg: #0a1628; --surface: #111d2e; --surface2: #162539; --border: #1a2a3f; --accent: #00e5a0; --on-accent: #0a1628; --text: #e0e6ed; --muted: #8fa3b8; --dim: #64788f; --warn: #ffb020; }
+      @media (prefers-color-scheme: light) {
+        :root { color-scheme: light; --bg: #f6f8fa; --surface: #ffffff; --surface2: #eef2f6; --border: #d8dfe7; --accent: #00875f; --on-accent: #ffffff; --text: #10202f; --muted: #46596d; --dim: #6c7f93; --warn: #9a6400; }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
+      a:hover { text-decoration: underline; }
+      .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--on-accent); padding: 6px 10px; border-radius: 6px; }
+      .skip:focus { left: 8px; z-index: 10; }
+      .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
+      nav.toc { position: sticky; top: 16px; align-self: start; max-height: calc(100dvh - 32px); overflow: auto; }
+      nav.toc .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+      nav.toc .brand img { width: 28px; height: 38px; }
+      nav.toc .brand strong { font-size: 1.05rem; }
+      nav.toc .brand small { display: block; color: var(--muted); font-size: 0.75rem; }
+      nav.toc ol { list-style: none; margin: 0; padding: 0; }
+      nav.toc li a { display: block; padding: 5px 8px; border-radius: 6px; color: var(--muted); font-size: 0.85rem; }
+      nav.toc li a:hover { background: var(--surface2); color: var(--text); text-decoration: none; }
+      nav.toc .open { display: block; margin-top: 14px; }
+      main { min-width: 0; }
+      header.hero { margin-bottom: 28px; }
+      header.hero h1 { font-size: 1.6rem; margin: 0 0 6px; line-height: 1.25; }
+      header.hero p { color: var(--muted); margin: 0 0 12px; max-width: 60ch; }
+      section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+      section h2 { font-size: 1.05rem; margin: 0 0 10px; }
+      section h3 { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+      p, li { color: var(--muted); }
+      p strong, li strong, td strong { color: var(--text); font-weight: 600; }
+      p { margin: 0 0 10px; max-width: 72ch; }
+      ul, ol { margin: 0 0 10px; padding-left: 20px; }
+      li { margin: 2px 0; }
+      code, kbd { font-family: inherit; font-size: 0.9em; background: var(--surface2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; color: var(--text); white-space: nowrap; }
+      kbd { border-bottom-width: 2px; }
+      pre { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; overflow: auto; color: var(--text); font-size: 0.9em; line-height: 1.5; }
+      pre code { background: none; border: 0; padding: 0; white-space: pre; }
+      table { width: 100%; border-collapse: collapse; font-size: 0.9em; margin: 0 0 10px; }
+      th, td { text-align: left; vertical-align: top; padding: 7px 8px; border-top: 1px solid var(--border); color: var(--muted); }
+      th { color: var(--text); font-weight: 600; border-top: 0; font-size: 0.8rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      td:first-child { white-space: nowrap; color: var(--text); }
+      .button { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 9px 14px; font-weight: 600; color: var(--text); }
+      .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+      .button:hover { text-decoration: none; filter: brightness(1.05); }
+      .note { border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--surface2); border-radius: 0 8px 8px 0; margin: 10px 0; }
+      .note.warn { border-left-color: var(--warn); }
+      footer { color: var(--dim); font-size: 0.85rem; margin-top: 30px; }
+      @media (max-width: 820px) {
+        .layout { grid-template-columns: 1fr; padding: 16px 14px 60px; }
+        nav.toc { position: static; max-height: none; }
+        nav.toc ol { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+        code, kbd { white-space: normal; }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="layout">
+      <nav class="toc" aria-label="Sections">
+        <div class="brand">
+          <img src="../logo.svg" alt="" />
+          <div><strong>Boxy</strong><small>Your snippets, offline first.</small></div>
+        </div>
+        <ol>
+          <li><a href="#start">Getting started</a></li>
+          <li><a href="#cards">Boxes, Tabs and Cards</a></li>
+          <li><a href="#templates">Templates and variables</a></li>
+          <li><a href="#tables">Tables and formulas</a></li>
+          <li><a href="#search">Search and Smart Tabs</a></li>
+          <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+          <li><a href="#backups">Backups, export and import</a></li>
+          <li><a href="#privacy">Privacy, storage and sync</a></li>
+          <li><a href="#trouble">When something goes wrong</a></li>
+        </ol>
+        <a class="button primary open" href="https://boxy.sadid.my.id/">Open Boxy</a>
+      </nav>
+
+      <main id="main">
+        <header class="hero">
+          <h1>Boxy docs</h1>
+          <p>Boxy keeps the text you paste more than once: replies, commands, addresses, signatures, small tables. Everything is stored on your device and works without a connection. This page explains the pieces; the app itself has the same help under <strong>Settings</strong>.</p>
+          <p><a href="https://boxy.sadid.my.id/">boxy.sadid.my.id</a> is the app. <a href="https://github.com/sadidft/boxy">github.com/sadidft/boxy</a> has the source, the changelog and the issue tracker.</p>
+        </header>
+
+        <section id="start">
+          <h2>Getting started</h2>
+          <ol>
+            <li>Open <a href="https://boxy.sadid.my.id/">boxy.sadid.my.id</a>. The welcome screens let you pick <strong>Starter Packs</strong> (email replies, shell and git commands, a meeting template with an hours table, and a few more) or start empty.</li>
+            <li>Press <kbd>Ctrl</kbd>+<kbd>N</kbd> (<kbd>Cmd</kbd> on a Mac) for a new Card, type the text, close the editor. It is saved as you type.</li>
+            <li>Press <kbd>C</kbd> on a focused Card, or its <strong>Copy</strong> button, and paste anywhere.</li>
+            <li>Install it as an app from <strong>Settings &gt; About</strong> (or the browser's own menu) to get a window of its own, an icon and offline start.</li>
+          </ol>
+          <p>Coming from the previous Boxy at <code>sadidft.github.io/boxy</code>? <a href="../">That page</a> moves your data across in one step, or you can import its backup file under <strong>Settings &gt; Import &amp; Export</strong>.</p>
+        </section>
+
+        <section id="cards">
+          <h2>Boxes, Tabs and Cards</h2>
+          <p>A <strong>Box</strong> is a collection (Work, Personal, a project). A Box has <strong>Tabs</strong>; a Tab holds <strong>Cards</strong>. A Card is either <strong>text</strong> (Markdown, with variables) or a <strong>table</strong> (columns, rows, formulas).</p>
+          <h3>What a Card can carry</h3>
+          <ul>
+            <li><strong>Tags</strong> (<code>#email</code>) and one <strong>colour label</strong>. Manage tags across every Box under Settings &gt; Tags: rename, merge or remove, with Undo.</li>
+            <li><strong>Pinned</strong> Cards stay at the top of their Tab.</li>
+            <li>A <strong>Quick Bar slot</strong> 1 to 9: <kbd>Alt</kbd>+<kbd>1</kbd>..<kbd>9</kbd> copies that Card from anywhere in the app.</li>
+            <li>A <strong>version history</strong>: every saved edit is kept with a word-level diff and a one-click restore.</li>
+          </ul>
+          <h3>Copying</h3>
+          <p>Text Cards copy as plain text by default; the Card menu also offers Markdown and rich text. Table Cards copy as CSV by default, or as TSV (pastes straight into a spreadsheet), a Markdown table or rich text. Settings &gt; Privacy can clear the clipboard 30 or 60 seconds after a copy.</p>
+          <h3>Organising</h3>
+          <ul>
+            <li><strong>Drag</strong> Cards, Tabs and Boxes into the order you want, with the mouse, a finger, or <kbd>Space</kbd> plus the arrow keys.</li>
+            <li><strong>Select several</strong> Cards with <kbd>Ctrl</kbd>+click (<kbd>Shift</kbd> for a range, <kbd>Ctrl</kbd>+<kbd>A</kbd> for all) and move, tag, label, pin, duplicate, export or delete them together.</li>
+            <li><strong>Move</strong> a Card to any Tab of any Box from its menu, the bulk bar, or <code>&gt;move to</code> in the palette.</li>
+            <li><strong>Archive</strong> a Box to take it out of the rail and the number shortcuts; it stays intact, listed behind "Show archived Boxes" and reachable from the palette.</li>
+            <li>Deleted Boxes, Tabs and Cards wait in the <strong>Trash</strong> for 30 days and can be restored; <code>in:trash</code> on the Search page finds a deleted Card.</li>
+          </ul>
+          <h3>Quick capture</h3>
+          <p><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> opens a small dialog that saves a Card into any Box and Tab without leaving the screen you are on. Pasting on a Tab (<kbd>Ctrl</kbd>+<kbd>V</kbd> with nothing focused) creates a Card from the clipboard; tab-separated text becomes a table.</p>
+        </section>
+
+        <section id="templates">
+          <h2>Templates and variables</h2>
+          <p>Put <code>{{name}}</code> in a text Card and Boxy asks for a value when you copy it. Last values are remembered per Card. Built-in names fill themselves in.</p>
+          <pre><code>Hi {{name}},
+
+Thanks for your message. I will get back to you by {{date+2|fmt:dddd, D MMMM}}.
+
+Ticket {{counter:ticket}} / {{global:signature}}</code></pre>
+          <h3>Built-in variables</h3>
+          <table>
+            <thead><tr><th>Name</th><th>Gives</th></tr></thead>
+            <tbody>
+              <tr><td><code>date</code>, <code>today</code></td><td>Today as <code>YYYY-MM-DD</code>. <code>date+2</code> or <code>today-7</code> shifts by days.</td></tr>
+              <tr><td><code>time</code>, <code>now</code></td><td>The current time as <code>HH:mm</code></td></tr>
+              <tr><td><code>datetime</code></td><td><code>YYYY-MM-DD HH:mm</code></td></tr>
+              <tr><td><code>timestamp</code></td><td>Milliseconds since 1970</td></tr>
+              <tr><td><code>weekday</code>, <code>month</code>, <code>year</code></td><td>The names in the interface language, or the year as a number</td></tr>
+              <tr><td><code>random</code></td><td>A six-digit number</td></tr>
+              <tr><td><code>uuid</code></td><td>A random UUID</td></tr>
+              <tr><td><code>clipboard</code></td><td>What is on the clipboard right now (the browser asks for permission)</td></tr>
+              <tr><td><code>global:name</code></td><td>A value kept under Settings &gt; Variables, the same in every Card</td></tr>
+              <tr><td><code>counter:name</code></td><td>A number that goes up by one on every copy; Settings &gt; Variables sets the start and the padding</td></tr>
+            </tbody>
+          </table>
+          <h3>Filters</h3>
+          <p>Filters follow the name after a <code>|</code> and can be chained: <code>{{city|default:Jakarta|upper}}</code>.</p>
+          <table>
+            <thead><tr><th>Filter</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td><code>default:value</code></td><td>Used when you leave the field empty</td></tr>
+              <tr><td><code>choice:a,b,c</code></td><td>Offers these options instead of a free field</td></tr>
+              <tr><td><code>fmt:pattern</code></td><td>Formats a date or time variable. Tokens: <code>YYYY</code> <code>MM</code> <code>M</code> <code>DD</code> <code>D</code> <code>MMMM</code> <code>MMM</code> <code>dddd</code> <code>ddd</code> <code>HH</code> <code>mm</code> <code>ss</code></td></tr>
+              <tr><td><code>upper</code>, <code>lower</code>, <code>title</code>, <code>trim</code></td><td>Change the case or trim spaces</td></tr>
+            </tbody>
+          </table>
+          <p>To write literal braces, escape them: <code>\{{not a variable}}</code>. The editor highlights variables, completes names and filters, and underlines mistakes such as an unknown filter before you copy.</p>
+        </section>
+
+        <section id="tables">
+          <h2>Tables and formulas</h2>
+          <p>A table Card has typed columns (text, number, date, time, formula). A formula goes in the footer of a column, or in any cell, and is written as <code>name//range</code> where the range is <code>all</code> or a number of rows above: <code>sum//all</code>, <code>diff//1</code>, <code>last//3</code>.</p>
+          <table>
+            <thead><tr><th>Formula</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td><code>sum</code> <code>avg</code> <code>max</code> <code>min</code></td><td>Sum, average, largest or smallest of the values</td></tr>
+              <tr><td><code>cnt</code></td><td>Count of filled cells</td></tr>
+              <tr><td><code>diff</code></td><td>Difference from the value N rows above</td></tr>
+              <tr><td><code>pct</code></td><td>Last value as a percentage of the one before</td></tr>
+              <tr><td><code>mnt</code> <code>hrs</code> <code>sec</code> <code>dur</code></td><td>Time span between <code>HH:mm</code> values in minutes, hours, seconds, or as <code>1h 30m</code></td></tr>
+              <tr><td><code>days</code> <code>weeks</code></td><td>Span between <code>YYYY-MM-DD</code> dates</td></tr>
+              <tr><td><code>first</code> <code>last</code></td><td>The value in row N, or N rows above</td></tr>
+              <tr><td><code>inc</code></td><td>The value N rows above plus one</td></tr>
+              <tr><td><code>streak</code></td><td>How many rows in a row share the same value</td></tr>
+            </tbody>
+          </table>
+          <p>A cell that has nothing to compute shows <code>n/a</code>. Copying a table gives the computed values; the JSON export keeps the formulas themselves.</p>
+        </section>
+
+        <section id="search">
+          <h2>Search and Smart Tabs</h2>
+          <p>One query language works in the search field of a Tab, on the Search page (<kbd>/</kbd> or the palette), and as the definition of a <strong>Smart Tab</strong>: a saved search that sits next to your Tabs and follows its query.</p>
+          <table>
+            <thead><tr><th>Token</th><th>Matches</th></tr></thead>
+            <tbody>
+              <tr><td><code>word</code>, <code>"two words"</code></td><td>Title, text or tags contain the word or the phrase</td></tr>
+              <tr><td><code>#tag</code>, <code>tag:tag</code></td><td>A tag that starts with it</td></tr>
+              <tr><td><code>-token</code></td><td>Excludes: <code>-#draft</code>, <code>-is:pinned</code>, <code>-word</code></td></tr>
+              <tr><td><code>type:text</code>, <code>type:table</code></td><td>Card type</td></tr>
+              <tr><td><code>is:pinned</code>, <code>is:template</code>, <code>is:recent</code></td><td>Pinned; has variables (<code>has:vars</code> is the same); copied or edited in the last 7 days</td></tr>
+              <tr><td><code>label:mint</code></td><td>Colour label: mint, cyan, violet, pink, salmon, amber, lime, slate</td></tr>
+              <tr><td><code>in:Replies</code></td><td>Only Cards of that Tab (quote names with spaces)</td></tr>
+              <tr><td><code>@Work</code>, <code>box:Work</code></td><td>A Box name, for the palette and the Search page</td></tr>
+              <tr><td><code>created:7d</code>, <code>updated:2w</code>, <code>copied:3m</code></td><td>Within that window: d, w, m or y</td></tr>
+              <tr><td><code>before:2026-01</code>, <code>after:2025-06-15</code></td><td>Last edited before that year, month or day (exclusive); on or after it</td></tr>
+              <tr><td><code>in:trash</code></td><td>Cards in the Trash instead of live Cards, with Restore. Search page only; a Smart Tab never shows the Trash</td></tr>
+              <tr><td><code>sort:updated</code></td><td>manual, title, newest, oldest, updated, copied, lastcopied</td></tr>
+              <tr><td><code>limit:20</code></td><td>Keep the first N results</td></tr>
+            </tbody>
+          </table>
+          <p>Unknown <code>name:value</code> tokens are searched as plain text, so URLs and times keep working. A query with a mistake (an unknown label, a date that does not exist) says so under the field instead of quietly showing fewer results.</p>
+          <h3>The palette</h3>
+          <p><kbd>Ctrl</kbd>+<kbd>K</kbd> searches every Box. Prefixes change what it does: <code>&gt;</code> runs a command (new Card, snapshot, export this Box, archive this Box, move to, theme, language, go to Tab), <code>#</code> jumps to a tag, <code>@</code> jumps to a Box.</p>
+        </section>
+
+        <section id="shortcuts">
+          <h2>Keyboard shortcuts</h2>
+          <p><kbd>Ctrl</kbd> stands for <kbd>Cmd</kbd> on a Mac. Press <kbd>?</kbd> in the app for the same list.</p>
+          <h3>Navigation</h3>
+          <table>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Command palette</td></tr>
+              <tr><td><kbd>/</kbd></td><td>Focus search</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd>..<kbd>9</kbd></td><td>Go to Box 1 to 9</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>]</kbd> / <kbd>Ctrl</kbd>+<kbd>[</kbd></td><td>Next or previous Tab</td></tr>
+              <tr><td><kbd>?</kbd></td><td>Show the shortcut list</td></tr>
+            </tbody>
+          </table>
+          <h3>Cards</h3>
+          <table>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>N</kbd></td><td>New Card</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></td><td>Quick capture from anywhere</td></tr>
+              <tr><td>Arrows</td><td>Move between Cards</td></tr>
+              <tr><td><kbd>Enter</kbd></td><td>Open the focused Card</td></tr>
+              <tr><td><kbd>C</kbd></td><td>Copy the focused Card</td></tr>
+              <tr><td><kbd>Alt</kbd>+<kbd>1</kbd>..<kbd>9</kbd></td><td>Copy Quick Bar slot 1 to 9</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>V</kbd></td><td>Paste as a new Card</td></tr>
+            </tbody>
+          </table>
+          <h3>Editing</h3>
+          <table>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Copy while editing</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd></td><td>Insert a variable</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>Ctrl</kbd>+<kbd>I</kbd></td><td>Bold / italic</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Close drawer or dialog</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Undo / redo</td></tr>
+              <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td><td>Switch theme</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="backups">
+          <h2>Backups, export and import</h2>
+          <p>Nothing leaves your device unless you export it. <strong>Settings &gt; Import &amp; Export</strong> offers three formats, for everything or for one Box:</p>
+          <table>
+            <thead><tr><th>Format</th><th>Use it for</th></tr></thead>
+            <tbody>
+              <tr><td><strong>JSON</strong></td><td>The complete backup: ids, order, history, variable memory, raw formulas, a checksum. Import it back with Merge (keeps what you have) or Replace (downloads a backup first).</td></tr>
+              <tr><td><strong>Markdown zip</strong></td><td>One <code>.md</code> file per Card under <code>Box/Tab/</code>, with a front matter block (title, id, tags, label, pinned, dates). Readable in any editor, Obsidian or a git repository. A README lists Smart Tabs and their queries.</td></tr>
+              <tr><td><strong>CSV</strong></td><td>One row per Card for spreadsheets; tables are Markdown tables inside the text cell.</td></tr>
+            </tbody>
+          </table>
+          <p><strong>Import</strong> accepts all three, plus a single Markdown file, several at once, CSV or TSV from other tools (headers such as Name, Content, Keywords, Folder are recognised), and backups of the previous Boxy. Markdown and CSV imports match Boxes and Tabs by name and Cards by id, so importing Boxy's own export again changes nothing; a Card from the file replaces the local one only when the file is newer. You choose whether the import goes where the file says or into one existing Box.</p>
+          <div class="note">
+            <p><strong>Snapshots.</strong> Once a day Boxy stores a full snapshot inside its own storage (the last seven are kept) and can download any of them from Settings &gt; Storage. They protect against a bad edit, not against clearing the browser's site data: for that, export a file now and then. Boxy reminds you after 30 days without an export.</p>
+          </div>
+        </section>
+
+        <section id="privacy">
+          <h2>Privacy, storage and sync</h2>
+          <ul>
+            <li><strong>No account, no server, no telemetry.</strong> Boxy is a static site; after the first load it runs from your device. There is no analytics code and nothing is sent anywhere.</li>
+            <li><strong>Where the data is.</strong> In the browser's storage (IndexedDB) for <code>boxy.sadid.my.id</code>, on this device, in this browser profile. Another browser or device starts empty until you import an export there.</li>
+            <li><strong>What clears it.</strong> Clearing site data for the address, some "privacy" cleaners, or uninstalling the browser. Boxy asks the browser for persistent storage so it is not evicted under storage pressure; the Storage page shows whether that was granted.</li>
+            <li><strong>Sync.</strong> Not yet. Moving data between devices is export and import today. Syncing between nearby devices and through a server you run yourself are planned; both will be opt-in and documented here when they ship.</li>
+            <li><strong>Clipboard.</strong> Reading the clipboard (the <code>clipboard</code> variable, paste to create) happens only when you trigger it, and the browser asks first.</li>
+          </ul>
+        </section>
+
+        <section id="trouble">
+          <h2>When something goes wrong</h2>
+          <ul>
+            <li><strong>A new build is ready.</strong> A small banner offers Reload; Cards are saved as you type, so reloading loses nothing. Settings &gt; About has "Check for updates" and the build id to quote in a bug report.</li>
+            <li><strong>The screen is broken.</strong> If the interface fails to render, a last-resort screen still offers a download of everything and a reload. Your data is not touched by a rendering error.</li>
+            <li><strong>Something was deleted.</strong> Cards go to the Trash for 30 days; every edit is in the Card's history; every day has a snapshot under Settings &gt; Storage; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) reverts the last change in a Box.</li>
+            <li><strong>Starting over.</strong> Settings &gt; Storage &gt; Delete everything asks you to type DELETE and offers an export first.</li>
+          </ul>
+          <div class="note warn">
+            <p>Found a bug or a wrong sentence on this page? <a href="https://github.com/sadidft/boxy/issues">Open an issue</a> with the build id from Settings &gt; About.</p>
+          </div>
+        </section>
+
+        <footer>Boxy is made by <a href="https://rafifsadid.my.id">Rafif Sadid</a>. This page is served from the address of the previous Boxy; the app lives at boxy.sadid.my.id.</footer>
+      </main>
+    </div>
+  </body>
+</html>

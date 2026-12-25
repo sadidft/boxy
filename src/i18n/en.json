@@ -373,6 +373,8 @@
     "installHint": "Get a window of its own, an icon and offline start.",
     "installUnavailable": "Use your browser menu to install Boxy.",
     "repo": "Source code",
+    "docs": "Docs",
+    "docsHint": "How Boxy works: templates, formulas, the search language, backups.",
     "licenses": "Open source licenses",
     "rerunOnboarding": "Show the welcome screens again",
     "checkUpdate": "Check for updates",
@@ -605,6 +607,7 @@
     "current": "current",
     "manageTags": "Manage tags: rename, merge, remove",
     "cmdWhatsNew": "What's new",
+    "cmdDocs": "Open the docs",
     "cmdMoveCard": "Move this Card to",
     "cmdMoveSelection_one": "Move {{count}} selected Card to",
     "cmdMoveSelection_other": "Move {{count}} selected Cards to"
@@ -735,7 +738,8 @@
     "insertVariable": "Insert a variable while editing",
     "bold": "Bold while editing",
     "italic": "Italic while editing",
-    "quickCapture": "Quick capture from anywhere"
+    "quickCapture": "Quick capture from anywhere",
+    "docsLink": "Full docs"
   },
   "bulk": {
     "title_one": "{{count}} selected",

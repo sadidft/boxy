@@ -24,6 +24,7 @@ import { Toaster } from '@/components/ui/Toaster';
 import { Button, Dialog } from '@/components/ui/primitives';
 import { Icon } from '@/components/ui/Icon';
 import { ShortcutList } from '@/components/shell/ShortcutList';
+import { DOCS_URL } from '@/app/links';
 import { BoxAvatar } from '@/components/shell/Rail';
 import { useMediaQuery } from '@/hooks/media';
 import { consumeLaunchAction } from '@/app/launch';
@@ -128,6 +129,7 @@ export function AppShell() {
       { id: 'export', label: t('palette.cmdExport'), icon: 'download', run: () => void exportAll() },
       { id: 'shortcuts', label: t('palette.cmdShortcuts'), icon: 'keyboard', shortcut: '?', run: () => setShortcutsOpen(true) },
       { id: 'whats-new', label: t('palette.cmdWhatsNew'), icon: 'sparkles', run: () => useUI.getState().setWhatsNewOpen(true) },
+      { id: 'docs', label: t('palette.cmdDocs'), icon: 'book-open', keywords: 'help docs guide manual', run: () => window.open(DOCS_URL, '_blank', 'noopener,noreferrer') },
       { id: 'snapshot', label: t('palette.cmdSnapshot'), icon: 'camera', keywords: 'backup snapshot', run: () => void import('@/app/backup').then((m) => m.snapshotNow()).then(() => toast(t('storage.snapshotSaved'), { kind: 'success' })) },
     ];
     if (currentBox) {

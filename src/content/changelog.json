@@ -1,5 +1,23 @@
 [
   {
+    "key": "2026-09-docs",
+    "date": "2026-09",
+    "en": {
+      "title": "Docs",
+      "items": [
+        "A docs page at sadidft.github.io/boxy/docs explains templates and variables, table formulas, the search language, shortcuts, backups and privacy.",
+        "Open it from Settings > About, from the shortcut list (?) or with >docs in the palette."
+      ]
+    },
+    "id": {
+      "title": "Dokumentasi",
+      "items": [
+        "Halaman dokumentasi di sadidft.github.io/boxy/docs menjelaskan template dan variabel, rumus tabel, bahasa pencarian, pintasan, cadangan dan privasi.",
+        "Buka dari Pengaturan > Tentang, dari daftar pintasan (?) atau dengan >docs di palette."
+      ]
+    }
+  },
+  {
     "key": "2026-09-move-anywhere",
     "date": "2026-09",
     "en": {
