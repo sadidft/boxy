@@ -4,7 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useSettings } from '@/app/settings-store';
 import { usePwa, storageEstimate } from '@/app/pwa';
-import { downloadSnapshot, exportAll, exportBox, listSnapshots, snapshotNow } from '@/app/backup';
+import { downloadSnapshot, exportAll, exportBox, exportCsv, exportMarkdownZip, listSnapshots, snapshotNow } from '@/app/backup';
 import { toast } from '@/app/ui-store';
 import { getDB } from '@/data/db';
 import { revisionStats } from '@/data/repo/revisions';
@@ -384,13 +384,22 @@ function ImportExport() {
   const boxes = useBoxes(true);
   const counts = useCounts();
   const [boxId, setBoxId] = useState('');
+  const boxName = boxes?.find((b) => b.id === boxId)?.name ?? 'box';
   return (
     <>
       <Section title={t('import.exportTitle')}>
         <Row label={t('import.exportFull')} hint={t('import.exportFullDesc')}>
-          <Button size="sm" icon="download" onClick={() => void (counts?.cards ? exportAll() : toast(t('import.nothingToExport')))}>
-            {t('common.export')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2" role="group" aria-label={t('import.exportFull')}>
+            <Button size="sm" icon="download" onClick={() => void (counts?.cards ? exportAll() : toast(t('import.nothingToExport')))}>
+              {t('import.exportJson')}
+            </Button>
+            <Button size="sm" icon="download" onClick={() => void (counts?.cards ? exportMarkdownZip() : toast(t('import.nothingToExport')))}>
+              {t('import.exportMarkdown')}
+            </Button>
+            <Button size="sm" icon="download" onClick={() => void (counts?.cards ? exportCsv() : toast(t('import.nothingToExport')))}>
+              {t('import.exportCsv')}
+            </Button>
+          </div>
         </Row>
         <Row label={t('import.exportBox')} hint={t('import.exportBoxDesc')}>
           <select className="select" value={boxId} onChange={(e) => setBoxId(e.target.value)} aria-label={t('import.exportBoxChoose')}>
@@ -401,9 +410,17 @@ function ImportExport() {
               </option>
             ))}
           </select>
-          <Button size="sm" icon="download" disabled={!boxId} onClick={() => void exportBox(boxId, boxes?.find((b) => b.id === boxId)?.name ?? 'box')}>
-            {t('common.export')}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2" role="group" aria-label={t('import.exportBox')}>
+            <Button size="sm" icon="download" disabled={!boxId} onClick={() => void exportBox(boxId, boxName)}>
+              {t('import.exportJson')}
+            </Button>
+            <Button size="sm" icon="download" disabled={!boxId} onClick={() => void exportMarkdownZip(boxId, boxName)}>
+              {t('import.exportMarkdown')}
+            </Button>
+            <Button size="sm" icon="download" disabled={!boxId} onClick={() => void exportCsv(boxId, boxName)}>
+              {t('import.exportCsv')}
+            </Button>
+          </div>
         </Row>
       </Section>
       <section className="mb-6">

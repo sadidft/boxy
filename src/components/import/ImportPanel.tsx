@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
-import { detectImport, readFileText, runBoxyImport, runLegacyImport, type Detected } from '@/app/backup';
+import { detectImport, detectImportFiles, runBoxyImport, runExternalImport, runLegacyImport, type Detected } from '@/app/backup';
 import { toast } from '@/app/ui-store';
+import { useBoxes } from '@/hooks/data';
 import type { MigrationLog } from '@/data/types';
 import { Icon } from '@/components/ui/Icon';
 import { Button, Field, Spinner, Switch } from '@/components/ui/primitives';
@@ -30,6 +31,8 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
   const [tables, setTables] = useState<'split' | 'inline'>('split');
   const [skipSamples, setSkipSamples] = useState(true);
   const [mode, setMode] = useState<'merge' | 'replace'>('merge');
+  const [targetBox, setTargetBox] = useState('');
+  const boxes = useBoxes(true);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<MigrationLog | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -51,10 +54,17 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
   }, [initialText, source]);
 
   const onFiles = async (files: FileList | null) => {
-    const f = files?.[0];
-    if (!f) return;
-    const text = await readFileText(f);
-    await load(text, f.name);
+    const list = Array.from(files ?? []);
+    if (list.length === 0) return;
+    const name = list.length === 1 ? list[0]!.name : t('import.manyFiles', { count: list.length });
+    setReading(true);
+    setLog(null);
+    try {
+      setDetected(await detectImportFiles(list));
+      setFileName(name);
+    } finally {
+      setReading(false);
+    }
   };
 
   const onDrop = (e: DragEvent) => {
@@ -71,6 +81,8 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
       if (detected.kind === 'legacy') {
         const r = await runLegacyImport(detected.parsed, { tables, skipSamples }, kind ?? (source === 'handoff' ? 'legacy-handoff' : 'legacy-file'), fileName);
         result = r.log;
+      } else if (detected.kind === 'external') {
+        result = await runExternalImport(detected.plan, fileName, targetBox || undefined);
       } else {
         result = await runBoxyImport(detected.data, mode, fileName);
       }
@@ -84,9 +96,42 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
     }
   };
 
-  const counts = detected?.kind === 'legacy' ? { boxes: detected.parsed.boxes.length, tabs: detected.parsed.tabs.length, cards: detected.parsed.cards.length } : detected?.kind === 'boxy' ? detected.preview.counts : null;
-  const warnings = detected?.kind === 'legacy' ? detected.parsed.warnings : detected?.kind === 'boxy' ? detected.preview.warnings : [];
-  const sourceLabel = detected?.kind === 'legacy' ? t(detected.parsed.source === 'file-full' ? 'import.sourceFileFull' : detected.parsed.source === 'file-box' ? 'import.sourceFileBox' : detected.parsed.source === 'storage' ? 'import.sourceStorage' : 'import.sourceMinimal') : detected?.kind === 'boxy' ? t('import.sourceBoxy2') : '';
+  const counts =
+    detected?.kind === 'legacy'
+      ? { boxes: detected.parsed.boxes.length, tabs: detected.parsed.tabs.length, cards: detected.parsed.cards.length }
+      : detected?.kind === 'boxy'
+        ? detected.preview.counts
+        : detected?.kind === 'external'
+          ? detected.plan.counts
+          : null;
+  const warnings =
+    detected?.kind === 'legacy'
+      ? detected.parsed.warnings
+      : detected?.kind === 'boxy'
+        ? detected.preview.warnings
+        : detected?.kind === 'external'
+          ? detected.plan.warnings.map((file) => t('import.skippedFile', { file }))
+          : [];
+  const sourceLabel =
+    detected?.kind === 'legacy'
+      ? t(detected.parsed.source === 'file-full' ? 'import.sourceFileFull' : detected.parsed.source === 'file-box' ? 'import.sourceFileBox' : detected.parsed.source === 'storage' ? 'import.sourceStorage' : 'import.sourceMinimal')
+      : detected?.kind === 'boxy'
+        ? t('import.sourceBoxy2')
+        : detected?.kind === 'external'
+          ? t(detected.plan.kind === 'csv' ? 'import.sourceCsv' : 'import.sourceMarkdown')
+          : '';
+  const invalidReason =
+    detected?.kind !== 'invalid'
+      ? null
+      : detected.reason === 'zip'
+        ? t('import.invalidZip')
+        : detected.reason === 'zip-empty'
+          ? t('import.invalidZipEmpty')
+          : detected.reason === 'empty'
+            ? t('import.invalidEmpty')
+            : detected.reason !== 'json' && detected.reason !== 'unknown'
+              ? detected.reason
+              : null;
 
   if (log) {
     return (
@@ -103,6 +148,14 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
           {log.counts.historyTablesDropped ? <li>{t('import.historyDropped', { count: log.counts.historyTablesDropped })}</li> : null}
           {log.counts.orphansRecovered ? <li>{t('import.orphans', { count: log.counts.orphansRecovered })}</li> : null}
           {log.counts.sampleSkipped ? <li>{t('import.samplesSkipped', { count: log.counts.sampleSkipped })}</li> : null}
+          {log.kind === 'markdown' || log.kind === 'csv' ? (
+            <>
+              <li>{t('import.createdCount', { count: log.counts.created ?? 0 })}</li>
+              {log.counts.updated ? <li>{t('import.updatedCount', { count: log.counts.updated })}</li> : null}
+              {log.counts.unchanged ? <li>{t('import.unchangedCount', { count: log.counts.unchanged })}</li> : null}
+              {log.counts.boxes ? <li>{t('import.boxesCreated', { count: log.counts.boxes })}</li> : null}
+            </>
+          ) : null}
           {log.warnings.map((w, i) => (
             <li key={i}>{w}</li>
           ))}
@@ -139,7 +192,14 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
                 {t('import.pasteJson')}
               </Button>
             </div>
-            <input ref={fileRef} type="file" accept="application/json,.json,text/plain" className="sr-only" onChange={(e) => void onFiles(e.target.files)} />
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept="application/json,.json,text/plain,.zip,application/zip,.md,.markdown,text/markdown,.csv,.tsv,text/csv"
+              className="sr-only"
+              onChange={(e) => void onFiles(e.target.files)}
+            />
             <p className="text-[0.8em] text-dim">{t('import.formats')}</p>
           </div>
           {pasteOpen ? (
@@ -164,7 +224,7 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
           <Icon name="alert-triangle" size={16} className="mt-0.5 text-danger" />
           <div>
             <div className="font-semibold">{t('import.invalid')}</div>
-            {detected.reason && detected.reason !== 'json' && detected.reason !== 'unknown' ? <div className="text-muted">{detected.reason}</div> : null}
+            {invalidReason ? <div className="text-muted">{invalidReason}</div> : null}
           </div>
         </div>
       ) : null}
@@ -207,6 +267,30 @@ export function ImportPanel({ initialText, source = 'file', kind, onDone, compac
                 <Switch checked={skipSamples} onCheckedChange={setSkipSamples} label={t('import.skipSamples')} />
               </div>
             </>
+          ) : detected.kind === 'external' ? (
+            <Field label={t('import.targetTitle')}>
+              <div className="space-y-1.5 text-[0.95em]">
+                <label className="flex items-start gap-2">
+                  <input type="radio" name="target" className="mt-1 accent-[var(--accent)]" checked={targetBox === ''} onChange={() => setTargetBox('')} aria-label={t('import.targetFromFile')} />
+                  <span>
+                    {t('import.targetFromFile')}
+                    <span className="block text-[0.85em] text-dim">{detected.plan.boxes.map((b) => b.name).join(', ')}</span>
+                  </span>
+                </label>
+                <label className="flex flex-wrap items-center gap-2">
+                  <input type="radio" name="target" className="accent-[var(--accent)]" checked={targetBox !== ''} onChange={() => setTargetBox(boxes?.[0]?.id ?? '')} disabled={!boxes?.length} aria-label={t('import.targetBox')} />
+                  <span>{t('import.targetBox')}</span>
+                  <select className="select" value={targetBox} onChange={(e) => setTargetBox(e.target.value)} aria-label={t('import.targetBox')} disabled={!boxes?.length}>
+                    <option value="">{t('import.exportBoxChoose')}</option>
+                    {boxes?.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </Field>
           ) : (
             <Field label={t('import.mode')}>
               <div className="space-y-1.5 text-[0.95em]">

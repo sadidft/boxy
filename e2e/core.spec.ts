@@ -132,10 +132,7 @@ test.describe('core flows', () => {
     await page.goto('/settings/import-export');
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      page
-        .getByRole('button', { name: /^Export$/ })
-        .first()
-        .click(),
+      page.getByRole('group', { name: 'Everything' }).getByRole('button', { name: 'JSON' }).click(),
     ]);
     expect(download.suggestedFilename()).toMatch(/^boxy-.*\.json$/);
     const json = JSON.parse(fs.readFileSync((await download.path()) ?? '', 'utf8'));

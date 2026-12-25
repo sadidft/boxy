@@ -27,7 +27,7 @@ opt-in and planned in later phases (see `docs/`).
 - **Keyboard first.** Arrow keys move between Cards, `Enter` opens, `C` copies, `Delete` moves to Trash, `Ctrl+V` on the grid creates a Card from the clipboard, `Ctrl+Z` undoes, `?` lists every shortcut.
 - **Grid, list and masonry** views, pin, six colour labels, tags, sort and filter.
 - **Trash** keeps deleted Boxes, Tabs and Cards for 30 days. **Undo** covers edits, moves and reorders.
-- **Backups.** Export everything or one Box as JSON. A snapshot is stored locally once a day (last seven are kept). Import merges or replaces, and downloads a backup before replacing.
+- **Backups.** Export everything or one Box as JSON, as a zip of Markdown files (one per Card, front matter included) or as CSV. A snapshot is stored locally once a day (last seven are kept). JSON import merges or replaces, and downloads a backup before replacing; Markdown and CSV import match existing Boxes, Tabs and Cards instead of duplicating them.
 - **Moving from the previous Boxy.** Open the old site and choose "Move to the new Boxy", or import its export file. Tables that lived inside text Cards become Table Cards.
 - **PWA.** Installable, offline, update banner instead of a blocking dialog. No telemetry, no account.
 - **English and Indonesian**, following the browser (changeable in Settings).

@@ -5,9 +5,15 @@ import { buildExport, exportFileName, isBoxyFormat2, type BoxyExport } from '@/d
 import { applyBoxyImport, previewBoxyImport, type ImportPreview } from '@/data/import/json';
 import { parseLegacy, planLegacyImport, LegacyParseError, type LegacyParsed, type LegacyPlan, type LegacyPlanOptions } from '@/data/import/legacy';
 import { applyLegacyPlan } from '@/data/import/apply';
+import { applyExternalImport, isMarkdownPath, planFromCsv, planFromMarkdown, type ExternalFile, type ExternalPlan } from '@/data/import/external';
+import { buildMarkdownBundle } from '@/data/export/markdown';
+import { cardsToCsv } from '@/data/export/csv';
 import { flushProjections } from '@/data/store';
 import { getDB } from '@/data/db';
-import type { BoxMeta, Card, MigrationLog } from '@/data/types';
+import { listBoxes } from '@/data/repo/boxes';
+import { listTabs } from '@/data/repo/tabs';
+import { listCards } from '@/data/repo/cards';
+import type { BoxId, BoxMeta, Card, MigrationLog } from '@/data/types';
 
 export function downloadText(name: string, text: string, type = 'application/json'): void {
   const blob = new Blob([text], { type });
@@ -84,6 +90,59 @@ export async function exportBox(boxId: string, boxName: string): Promise<string>
   return name;
 }
 
+export type ExportFormat = 'json' | 'markdown' | 'csv';
+
+async function collect(boxId?: BoxId): Promise<{ boxes: BoxMeta[]; tabs: Awaited<ReturnType<typeof listTabs>>; cards: Card[] }> {
+  await flushProjections(boxId);
+  const boxes = (await listBoxes()).filter((b) => (boxId ? b.id === boxId : true));
+  const tabs = [];
+  const cards: Card[] = [];
+  for (const b of boxes) {
+    tabs.push(...(await listTabs(b.id)));
+    cards.push(...(await listCards(b.id)));
+  }
+  return { boxes, tabs, cards };
+}
+
+/**
+ * Markdown export: a zip with one `.md` per Card under `Box/Tab/`, for reading and editing outside Boxy. The
+ * zip is built on demand, so the compression code only loads when someone asks for it.
+ */
+export async function exportMarkdownZip(boxId?: BoxId, boxName?: string): Promise<string> {
+  const { boxes, tabs, cards } = await collect(boxId);
+  const bundle = buildMarkdownBundle(boxes, tabs, cards);
+  const { zipSync, strToU8 } = await import('fflate');
+  const entries: Record<string, Uint8Array> = {};
+  for (const f of bundle.files) entries[f.path] = strToU8(f.text);
+  const zipped = zipSync(entries, { level: 6, mtime: new Date() });
+  const name = exportFileName(boxId ? 'box' : 'full', boxName).replace(/\.json$/, '-markdown.zip');
+  downloadBytes(name, zipped, 'application/zip');
+  toast(i18n.t('import.exported', { file: name }), { kind: 'success' });
+  return name;
+}
+
+/** CSV export: one row per Card, tables as Markdown tables inside the text column. */
+export async function exportCsv(boxId?: BoxId, boxName?: string): Promise<string> {
+  const { boxes, tabs, cards } = await collect(boxId);
+  const name = exportFileName(boxId ? 'box' : 'full', boxName).replace(/\.json$/, '.csv');
+  downloadText(name, cardsToCsv(boxes, tabs, cards), 'text/csv;charset=utf-8');
+  toast(i18n.t('import.exported', { file: name }), { kind: 'success' });
+  return name;
+}
+
+export function downloadBytes(name: string, bytes: Uint8Array, type: string): void {
+  const blob = new Blob([bytes as BlobPart], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 /** Exports a hand-picked set of cards of one Box (bulk action) as a regular Box file that can be imported anywhere. */
 export async function exportCards(box: BoxMeta, cards: Card[]): Promise<string> {
   await flushProjections(box.id);
@@ -146,7 +205,57 @@ export async function downloadSnapshot(key: string): Promise<void> {
   downloadText(`boxy-${key.replace('snapshot.', 'snapshot-')}.json`, row.value);
 }
 
-export type Detected = { kind: 'boxy'; data: BoxyExport; preview: ImportPreview } | { kind: 'legacy'; parsed: LegacyParsed } | { kind: 'invalid'; reason: string };
+export type Detected =
+  | { kind: 'boxy'; data: BoxyExport; preview: ImportPreview }
+  | { kind: 'legacy'; parsed: LegacyParsed }
+  | { kind: 'external'; plan: ExternalPlan }
+  | { kind: 'invalid'; reason: string };
+
+const externalNames = () => ({ box: i18n.t('import.defaultBox'), tab: i18n.t('import.defaultTab') });
+
+/**
+ * Reads whatever the user dropped: Boxy or legacy JSON, a zip or folder of Markdown files, a single Markdown
+ * file, or CSV. Several files at once are read as one import when they are all Markdown or CSV.
+ */
+export async function detectImportFiles(files: readonly File[]): Promise<Detected> {
+  if (files.length === 0) return { kind: 'invalid', reason: 'unknown' };
+  const first = files[0]!;
+  const name = first.name.toLowerCase();
+  if (files.length === 1 && (name.endsWith('.zip') || (await isZip(first)))) {
+    const { unzipSync, strFromU8 } = await import('fflate');
+    let entries: Record<string, Uint8Array>;
+    try {
+      entries = unzipSync(new Uint8Array(await first.arrayBuffer()), { filter: (f) => isMarkdownPath(f.name) && f.originalSize < 5_000_000 });
+    } catch {
+      return { kind: 'invalid', reason: 'zip' };
+    }
+    const mdFiles: ExternalFile[] = Object.entries(entries).map(([path, bytes]) => ({ path, text: strFromU8(bytes) }));
+    if (mdFiles.length === 0) return { kind: 'invalid', reason: 'zip-empty' };
+    return { kind: 'external', plan: planFromMarkdown(mdFiles, externalNames()) };
+  }
+  if (files.length === 1 && (/\.(csv|tsv)$/.test(name) || first.type === 'text/csv' || first.type === 'text/tab-separated-values')) {
+    return { kind: 'external', plan: planFromCsv(await readFileText(first), externalNames()) };
+  }
+  if (files.every((f) => isMarkdownPath(f.name) || /\.(md|markdown)$/i.test(f.name))) {
+    const mdFiles: ExternalFile[] = [];
+    for (const f of files) mdFiles.push({ path: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name, text: await readFileText(f) });
+    const plan = planFromMarkdown(mdFiles, externalNames());
+    if (plan.counts.cards === 0) return { kind: 'invalid', reason: 'empty' };
+    return { kind: 'external', plan };
+  }
+  return detectImport(await readFileText(first));
+}
+
+/** Zip files start with "PK\u0003\u0004"; downloads and shares do not always keep the extension. */
+async function isZip(file: File): Promise<boolean> {
+  if (file.size < 4) return false;
+  const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+  return head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+}
+
+export async function runExternalImport(plan: ExternalPlan, source: string, boxId?: BoxId): Promise<MigrationLog> {
+  return applyExternalImport(plan, { source, ...(boxId ? { boxId } : {}) });
+}
 
 export async function detectImport(text: string): Promise<Detected> {
   let data: unknown;

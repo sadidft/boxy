@@ -168,7 +168,7 @@ export interface SettingRow {
 export interface MigrationLog {
   id: string;
   at: number;
-  kind: 'legacy-handoff' | 'legacy-file' | 'json2' | 'csv';
+  kind: 'legacy-handoff' | 'legacy-file' | 'json2' | 'csv' | 'markdown';
   source: string;
   counts: Record<string, number>;
   warnings: string[];
