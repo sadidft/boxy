@@ -98,7 +98,10 @@ test.describe('editor', () => {
     await expect(page.getByText(/^Saved$/).first()).toBeVisible();
     const cardUrl = page.url();
     await page.getByRole('link', { name: 'Settings' }).click();
-    await page.getByRole('switch', { name: /Simple editor/ }).click();
+    const simple = page.getByRole('switch', { name: /Simple editor/ });
+    await simple.click();
+    // The switch reflects the stored value, so "checked" means the setting is on disk before the reload.
+    await expect(simple).toBeChecked();
     await page.goto(cardUrl);
     await expect(page.locator('textarea')).toHaveValue('a  b');
     await expect(editorBody(page)).toHaveCount(0);
