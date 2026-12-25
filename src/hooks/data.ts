@@ -4,7 +4,7 @@ import { getDB } from '@/data/db';
 import { subscribeBox } from '@/data/store';
 import { listTabs } from '@/data/repo/tabs';
 import { getCard, listCards } from '@/data/repo/cards';
-import type { BoxId, BoxMeta, Card, CardId, CardIndex, Tab, TabId, TrashItem } from '@/data/types';
+import type { BoxId, BoxMeta, Card, CardId, CardIndex, Counter, GlobalVar, Tab, TabId, TrashItem } from '@/data/types';
 
 /** All non-archived boxes, ordered. Live. */
 export function useBoxes(includeArchived = false): BoxMeta[] | undefined {
@@ -101,8 +101,20 @@ export function useAllTags(): { tag: string; count: number }[] | undefined {
     const rows = await getDB().cards_index.toArray();
     const counts = new Map<string, number>();
     for (const r of rows) for (const t of r.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-    return [...counts.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+    return [...counts.entries()]
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
   }, []);
+}
+
+/** Global values, by key. Live. */
+export function useGlobals(): GlobalVar[] | undefined {
+  return useLiveQuery(async () => getDB().globals.orderBy('key').toArray(), []);
+}
+
+/** Counters, by name. Live. */
+export function useCounters(): Counter[] | undefined {
+  return useLiveQuery(async () => getDB().counters.orderBy('name').toArray(), []);
 }
 
 export function useQuickSlots(): CardIndex[] | undefined {
@@ -110,7 +122,10 @@ export function useQuickSlots(): CardIndex[] | undefined {
 }
 
 export function useRecentCopied(limit = 30): CardIndex[] | undefined {
-  return useLiveQuery(async () => getDB().cards_index.where('lastCopiedAt').above(0).reverse().limit(limit).toArray(), [limit]);
+  return useLiveQuery(
+    async () => getDB().cards_index.where('lastCopiedAt').above(0).reverse().limit(limit).toArray(),
+    [limit],
+  );
 }
 
 export function useTrash(): TrashItem[] | undefined {

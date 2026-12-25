@@ -17,9 +17,22 @@ export async function onboardWithPacks(page: Page, packs: 'all' | 'default' = 'a
   await expect(page.locator('[role=list] article').first()).toBeVisible();
 }
 
-export const railBox = (page: Page, name: string) => page.locator('nav[aria-label="Boxes"]').locator(`a[aria-label="${name}"]`);
-export const tabLink = (page: Page, name: string | RegExp) => page.locator('a[href*="/t/"]').filter({ hasText: name }).first();
+export const railBox = (page: Page, name: string) =>
+  page.locator('nav[aria-label="Boxes"]').locator(`a[aria-label="${name}"]`);
+export const tabLink = (page: Page, name: string | RegExp) =>
+  page.locator('a[href*="/t/"]').filter({ hasText: name }).first();
 export const cards = (page: Page) => page.locator('[role=list] article');
+
+/** The Card text editor (CodeMirror). Use `fill` and `pressSequentially` on it; read it with `editorText`. */
+export const editorBody = (page: Page) => page.getByTestId('card-editor').locator('.cm-content');
+
+/** Exact document text of the editor (innerText doubles blank lines, textContent drops them). */
+export const editorText = (page: Page) =>
+  editorBody(page).evaluate((el) =>
+    Array.from(el.querySelectorAll('.cm-line'))
+      .map((line) => line.textContent ?? '')
+      .join('\n'),
+  );
 
 export function collectConsoleErrors(page: Page): string[] {
   const errors: string[] = [];

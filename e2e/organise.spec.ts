@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { cards, collectConsoleErrors, onboardWithPacks, railBox, tabLink } from './helpers';
+import { cards, collectConsoleErrors, editorBody, editorText, onboardWithPacks, railBox, tabLink } from './helpers';
 
 const titles = (page: Page) => cards(page).locator('h3').allInnerTexts();
 
@@ -112,9 +112,9 @@ test.describe('organise', () => {
     const card = cards(page).first();
     await card.hover();
     await card.getByRole('button', { name: /^Edit$/ }).click();
-    const editor = page.locator('textarea').first();
+    const editor = editorBody(page);
     await expect(editor).toBeVisible();
-    const original = await editor.inputValue();
+    const original = await editorText(page);
     await editor.fill(`${original}\nFollow-up sent.`);
     await expect(page.getByText(/^Saved$/).first()).toBeVisible();
 
@@ -126,7 +126,7 @@ test.describe('organise', () => {
 
     await page.getByRole('button', { name: /^Restore this version$/ }).click();
     await expect(page.getByText(/Version restored/).first()).toBeVisible();
-    await expect(editor).toHaveValue(original);
+    await expect.poll(() => editorText(page)).toBe(original);
 
     // The restore itself is recorded, and a manual save adds one more entry.
     await page.getByRole('button', { name: /^History$/ }).click();
@@ -165,7 +165,7 @@ test.describe('organise', () => {
 
     // A plain Enter still opens the focused card, and Ctrl+Z reverts the keyboard move.
     await page.keyboard.press('Enter');
-    await expect(page.locator('textarea').first()).toBeVisible();
+    await expect(editorBody(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await page.locator('body').click({ position: { x: 700, y: 700 } });
     await page.keyboard.press('Control+z');

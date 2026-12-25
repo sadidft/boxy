@@ -180,7 +180,8 @@ export function AppShell() {
         } else if (canUndo(params.boxId)) void undo(params.boxId);
         return;
       }
-      if (e.key === 'Escape' && params.cardId && params.boxId && params.tabId && !paletteOpen && !fillCard && !shortcutsOpen) {
+      // A dialog or the editor that already handled this Escape calls preventDefault; leave the Card open then.
+      if (e.key === 'Escape' && !e.defaultPrevented && params.cardId && params.boxId && params.tabId && !paletteOpen && !fillCard && !shortcutsOpen) {
         void navigate({ to: '/b/$boxId/t/$tabId', params: { boxId: params.boxId, tabId: params.tabId } });
       }
     };

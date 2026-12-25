@@ -15,3 +15,4 @@ Format: Context, Decision, Alternatives considered, Consequences.
 | [0008](0008-self-hosted-fonts.md) | Self-hosted IBM Plex Mono and Instrument Serif | Accepted |
 | [0009](0009-in-place-rebuild.md) | Rebuild in the same repository and domain | Accepted |
 | [0010](0010-durable-writes.md) | Repository writes resolve only after IndexedDB has committed | Accepted |
+| [0011](0011-card-editor.md) | CodeMirror 6 for Card text, with a pure linter for the template language | Accepted |

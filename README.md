@@ -19,6 +19,7 @@ opt-in and planned in later phases (see `docs/`).
 - **Boxes, Tabs and Cards.** A Box holds Tabs, a Tab holds Cards. The rail on the left switches Boxes, the strip on top switches Tabs.
 - **Two Card types today: text (Markdown) and table.** Tables have typed columns (text, number, date, time) and footer formulas such as `sum//all`, `avg//3`, `dur//all`, `cnt//all`, `first//1`, `last//1`.
 - **Variables.** Write `{{name}}` in a Card. Boxy asks for the value when you copy and remembers the last value per Card. Built-ins: `{{date}}`, `{{date+3|fmt:dddd, D MMMM}}`, `{{time}}`, `{{datetime}}`, `{{weekday}}`, `{{month}}`, `{{year}}`, `{{uuid}}`, `{{random}}`, `{{timestamp}}`, `{{clipboard}}`, `{{global:key}}`, `{{counter:name}}`, defaults (`{{x|default:y}}`) and choices (`{{tone|choice:formal,casual}}`). Dates use your local time zone.
+- **An editor that knows your variables.** Card text is edited in CodeMirror: variables are coloured, `{{` completes from the variables of the Box and the built-ins, and a typo such as `{{nmae}}`, an unknown filter or an unclosed brace gets an underline with a one-click fix. Bold, italic, code, list and link buttons work with the keyboard too (`Ctrl+B`, `Ctrl+I`, `Ctrl+Shift+V` for a variable). A simple textarea is available in Settings.
 - **Copy as** plain text, Markdown, HTML, CSV, TSV or a Markdown table.
 - **Quick Bar.** Put up to nine Cards in slots and copy them with `Alt+1..9` from anywhere in Boxy.
 - **Palette** (`Ctrl+K`): search across all Boxes, run commands with `>`, jump to tags with `#`, to Boxes with `@`.

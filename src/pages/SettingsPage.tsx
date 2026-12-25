@@ -143,6 +143,9 @@ function Appearance() {
         <Row label={t('settings.readingFont')} hint={t('settings.readingFontHint')}>
           <Switch checked={settings.readingFont} onCheckedChange={(v) => set('readingFont', v)} label={t('settings.readingFont')} />
         </Row>
+        <Row label={t('editor.plainEditor')} hint={t('editor.plainEditorHint')}>
+          <Switch checked={settings.plainEditor} onCheckedChange={(v) => set('plainEditor', v)} label={t('editor.plainEditor')} />
+        </Row>
         <Row label={t('settings.reducedMotion')}>
           <Seg label={t('settings.reducedMotion')} value={settings.reducedMotion} onChange={(v) => set('reducedMotion', v)} options={[{ v: 'system', label: t('settings.motionSystem') }, { v: 'on', label: t('common.on') }, { v: 'off', label: t('common.off') }]} />
         </Row>

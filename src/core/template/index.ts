@@ -50,8 +50,11 @@ export interface ParsedTemplate {
   errors: ParseIssue[];
 }
 
-const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const DATE_TOKEN = /(YYYY|MMMM|MMM|MM|M|DD|D|dddd|ddd|HH|mm|ss)/;
+export const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const DATE_TOKEN = /(YYYY|MMMM|MMM|MM|M|DD|D|dddd|ddd|HH|mm|ss)/;
+export const FILTER_NAMES = ['default', 'choice', 'fmt', 'upper', 'lower', 'title', 'trim'] as const;
+/** Builtins that `fmt:` formats; on every other expression the filter is ignored. */
+export const DATE_BUILTINS: readonly Builtin[] = ['date', 'today', 'time', 'now', 'datetime'];
 
 export function parseTemplate(src: string): ParsedTemplate {
   const nodes: Node[] = [];
@@ -118,7 +121,8 @@ export function parseTemplate(src: string): ParsedTemplate {
   return { nodes, vars: [...vars.values()], usesClipboard, counters: [...counters], globals: [...globals], errors };
 }
 
-function splitFilters(inner: string): string[] {
+/** Splits the inside of `{{ }}` on unescaped `|` (the first part is the name). */
+export function splitFilters(inner: string): string[] {
   const parts: string[] = [];
   let cur = '';
   for (let i = 0; i < inner.length; i += 1) {
@@ -197,6 +201,11 @@ function parseFilters(parts: string[]): Filter[] | null {
     }
   }
   return filters;
+}
+
+/** Parses the inside of one `{{ }}`; null when it is not a valid expression. */
+export function parseExpression(inner: string, raw: string): Node | null {
+  return parseExpr(inner, raw);
 }
 
 function parseExpr(inner: string, raw: string): Node | null {

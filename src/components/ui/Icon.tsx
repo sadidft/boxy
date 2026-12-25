@@ -11,6 +11,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   Box,
+  Bold,
   Braces,
   Briefcase,
   Calendar,
@@ -27,6 +28,7 @@ import {
   CircleHelp,
   Clipboard,
   ClipboardPaste,
+  Code,
   Clock,
   Cloud,
   Command,
@@ -56,11 +58,14 @@ import {
   History,
   IdCard,
   Info,
+  Italic,
   Keyboard,
   Languages,
   LayoutDashboard,
   LayoutGrid,
   LifeBuoy,
+  Lightbulb,
+  Link,
   List,
   Mail,
   Megaphone,
@@ -123,6 +128,7 @@ export const staticIcons = {
   'arrow-up': ArrowUp,
   'arrow-up-down': ArrowUpDown,
   box: Box,
+  bold: Bold,
   braces: Braces,
   briefcase: Briefcase,
   calendar: Calendar,
@@ -140,6 +146,7 @@ export const staticIcons = {
   clipboard: Clipboard,
   'clipboard-paste': ClipboardPaste,
   clock: Clock,
+  code: Code,
   cloud: Cloud,
   command: Command,
   contrast: Contrast,
@@ -168,11 +175,14 @@ export const staticIcons = {
   history: History,
   'id-card': IdCard,
   info: Info,
+  italic: Italic,
   keyboard: Keyboard,
   languages: Languages,
   'layout-dashboard': LayoutDashboard,
   'layout-grid': LayoutGrid,
   'life-buoy': LifeBuoy,
+  lightbulb: Lightbulb,
+  link: Link,
   list: List,
   mail: Mail,
   megaphone: Megaphone,
@@ -221,7 +231,11 @@ export const staticIcons = {
 export type StaticIconName = keyof typeof staticIcons;
 
 type DynamicIconProps = LucideProps & { name: string; fallback?: () => ReactNode };
-const DynamicIcon = lazy(() => import('lucide-react/dynamic').then((m) => ({ default: m.DynamicIcon as unknown as ComponentType<DynamicIconProps> })));
+const DynamicIcon = lazy(() =>
+  import('lucide-react/dynamic').then((m) => ({
+    default: m.DynamicIcon as unknown as ComponentType<DynamicIconProps>,
+  })),
+);
 
 export interface IconProps extends LucideProps {
   name: string;

@@ -6,7 +6,8 @@ export type BoxId = string;
 export type TabId = string;
 export type CardId = string;
 
-export type CardType = 'text' | 'table' | 'code' | 'checklist' | 'link' | 'fields' | 'vault' | 'color' | 'prompt' | 'image';
+export type CardType =
+  'text' | 'table' | 'code' | 'checklist' | 'link' | 'fields' | 'vault' | 'color' | 'prompt' | 'image';
 
 /** The card types the current build can create. Other types render as text until their release. */
 export const enabledCardTypes = ['text', 'table'] as const satisfies readonly CardType[];
@@ -206,6 +207,8 @@ export interface Settings {
   density: 'comfortable' | 'compact';
   locale: 'auto' | 'en' | 'id';
   readingFont: boolean;
+  /** Plain textarea instead of the code editor (no colours, completion or lint). */
+  plainEditor: boolean;
   textScale: 0.9 | 1 | 1.1 | 1.25;
   reducedMotion: 'system' | 'on' | 'off';
   onboardingDone: boolean;
@@ -222,6 +225,7 @@ export const defaultSettings: Settings = {
   density: 'comfortable',
   locale: 'auto',
   readingFont: false,
+  plainEditor: false,
   textScale: 1,
   reducedMotion: 'system',
   onboardingDone: false,
