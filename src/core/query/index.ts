@@ -14,6 +14,8 @@ import { hasDynamicContent } from '@/core/template';
  *   label:mint      one of the label colours; several label: tokens match any of them
  *   in:Replies      only Cards of that Tab (quote names with spaces: in:"Follow ups")
  *   created:7d      updated:2w, copied:3m, 1y: within that window (d, w, m, y)
+ *   before:2026-01  last edited before that date (a year, a month or a day); after:2025-06-15 is on or after
+ *   in:trash        Cards in the Trash instead of live Cards (Search page only; a Smart Tab never sees the Trash)
  *   sort:updated    manual, title, newest, oldest, updated, copied, lastcopied
  *   limit:20        keep the first N results
  *   -token          any token can be negated: -#draft, -is:pinned, -type:table, -word
@@ -33,6 +35,13 @@ export interface Window {
   negated: boolean;
 }
 
+/** An absolute bound on the last edit: `before:` is exclusive, `after:` inclusive, both at local midnight. */
+export interface Bound {
+  op: 'before' | 'after';
+  at: number;
+  negated: boolean;
+}
+
 export interface Query {
   raw: string;
   words: string[];
@@ -49,6 +58,9 @@ export interface Query {
   notTabs: string[];
   boxes: string[];
   windows: Window[];
+  bounds: Bound[];
+  /** `in:trash`: evaluate against the Trash instead of live Cards. */
+  trash: boolean;
   sort?: SortKey;
   limit?: number;
   issues: QueryIssue[];
@@ -62,7 +74,9 @@ export type IssueCode =
   | 'emptyOperator'
   | 'asText'
   | 'unknownTab'
-  | 'boxNotHere';
+  | 'boxNotHere'
+  | 'unknownDate'
+  | 'trashNotHere';
 
 export interface QueryIssue {
   level: 'error' | 'warning' | 'hint';
@@ -141,6 +155,8 @@ export const OPERATORS = [
   'created',
   'updated',
   'copied',
+  'before',
+  'after',
   'sort',
   'limit',
 ] as const;
@@ -196,6 +212,19 @@ function lower(x: string): string {
   return x.toLowerCase();
 }
 
+/** `2026`, `2026-01` or `2026-01-15` as local midnight of the first day of that period; null when not a date. */
+export function parseLocalDate(v: string): number | null {
+  const m = /^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/.exec(v);
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = m[2] ? Number(m[2]) : 1;
+  const day = m[3] ? Number(m[3]) : 1;
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const d = new Date(year, month - 1, day);
+  if (d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+  return d.getTime();
+}
+
 export function parseQuery(raw: string): Query {
   const q: Query = {
     raw,
@@ -213,6 +242,8 @@ export function parseQuery(raw: string): Query {
     notTabs: [],
     boxes: [],
     windows: [],
+    bounds: [],
+    trash: false,
     issues: [],
   };
   const issue = (level: QueryIssue['level'], code: IssueCode, token: string, detail?: string) =>
@@ -267,9 +298,24 @@ export function parseQuery(raw: string): Query {
         else issue('error', 'unknownValue', source, labelColors.join(', '));
         continue;
       case 'in':
-        if (v) put(q.tabs, q.notTabs, negated, v);
+        if (v === 'trash') q.trash = !negated;
+        else if (v) put(q.tabs, q.notTabs, negated, v);
         else issue('hint', 'emptyOperator', source, op);
         continue;
+      case 'before':
+      case 'after': {
+        if (!v) {
+          issue('hint', 'emptyOperator', source, op);
+          continue;
+        }
+        const at = parseLocalDate(v);
+        if (at === null) {
+          issue('error', 'unknownDate', source, '2026, 2026-01, 2026-01-15');
+          continue;
+        }
+        q.bounds.push({ op, at, negated });
+        continue;
+      }
       case 'created':
       case 'updated':
       case 'copied': {
@@ -330,8 +376,9 @@ export function isEmptyQuery(q: Query): boolean {
       q.tabs.length +
       q.notTabs.length +
       q.boxes.length +
-      q.windows.length ===
-    0
+      q.windows.length +
+      q.bounds.length ===
+      0 && !q.trash
   );
 }
 
@@ -346,8 +393,10 @@ export function lintQuery(q: Query, ctx: Pick<QueryContext, 'tabs' | 'scope'>): 
         issues.push({ level: 'warning', code: 'unknownTab', token: `in:${name}`, detail: name });
     }
   }
-  if (ctx.scope === 'box')
+  if (ctx.scope === 'box') {
     for (const b of q.boxes) issues.push({ level: 'warning', code: 'boxNotHere', token: `@${b}` });
+    if (q.trash) issues.push({ level: 'warning', code: 'trashNotHere', token: 'in:trash' });
+  }
   return issues;
 }
 
@@ -401,6 +450,10 @@ export function matches(m: Matchable, q: Query, ctx: QueryContext, opts: MatchOp
     if (!q.boxes.some((b) => name.includes(b))) return false;
   }
   for (const w of q.windows) if (!windowOf(m, w, ctx.now)) return false;
+  for (const b of q.bounds) {
+    const inside = b.op === 'before' ? m.updatedAt < b.at : m.updatedAt >= b.at;
+    if (inside === b.negated) return false;
+  }
   return true;
 }
 

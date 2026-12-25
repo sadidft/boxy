@@ -93,7 +93,7 @@ export function QueryField({
               key={n}
               className={i.level === 'error' ? 'text-danger' : i.level === 'warning' ? 'text-accent2' : 'text-muted'}
             >
-              <code className="var">{i.token}</code> {issueText((k, o) => t(k, o ?? {}), i)}
+              <code className="var">{i.token}</code> {queryIssueText((k, o) => t(k, o ?? {}), i)}
             </li>
           ))
         )}
@@ -110,6 +110,8 @@ export function QueryField({
               [`label:${labelColors.slice(0, 3).join('|')}...`, t('smart.synLabel')],
               ['in:"Tab name"', t('smart.synTab')],
               ['created:7d  updated:2w  copied:3m', t('smart.synWindow')],
+              ['before:2026-01  after:2025-06-15', t('smart.synBound')],
+              ['in:trash', t('smart.synTrash')],
               ['sort:title  sort:copied  limit:20', t('smart.synSort')],
             ] as [string, string][]
           ).map(([k, v]) => (
@@ -126,7 +128,8 @@ export function QueryField({
   );
 }
 
-function issueText(t: (k: string, o?: Record<string, unknown>) => string, i: QueryIssue): string {
+/** Human text for a query issue; shared with the Search page. */
+export function queryIssueText(t: (k: string, o?: Record<string, unknown>) => string, i: QueryIssue): string {
   switch (i.code) {
     case 'unknownValue':
       return t('smart.issueUnknownValue', { values: i.detail });
@@ -144,6 +147,10 @@ function issueText(t: (k: string, o?: Record<string, unknown>) => string, i: Que
       return t('smart.issueUnknownTab', { name: i.detail });
     case 'boxNotHere':
       return t('smart.issueBoxNotHere');
+    case 'unknownDate':
+      return t('smart.issueUnknownDate', { values: i.detail });
+    case 'trashNotHere':
+      return t('smart.issueTrashNotHere');
     default:
       return '';
   }

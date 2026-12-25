@@ -632,6 +632,8 @@
     "synLabel": "colour label",
     "synTab": "only Cards of that Tab",
     "synWindow": "created, edited or copied within days, weeks, months, years",
+    "synBound": "last edited before that date (year, month or day); after: is on or after",
+    "synTrash": "Cards in the Trash instead of live Cards; works on the Search page, not in a Smart Tab",
     "synSort": "order and maximum number of Cards; sort: manual, title, newest, oldest, updated, copied, lastcopied",
     "issueUnknownValue": "is not a known value. Use one of: {{values}}.",
     "issueUnknownWindow": "is not a time window. Use a number and d, w, m or y, for example {{values}}.",
@@ -641,6 +643,8 @@
     "issueAsText": "is not an operator, so it is searched as plain text.",
     "issueUnknownTab": "names a Tab that does not exist in this Box: {{name}}.",
     "issueBoxNotHere": "is ignored here: a Smart Tab only sees this Box.",
+    "issueUnknownDate": "is not a date. Use a year, a month or a day, for example {{values}}.",
+    "issueTrashNotHere": "is ignored here: a Smart Tab never shows the Trash. Use it on the Search page.",
     "cmdNewSmartTab": "New Smart Tab",
     "sortQuery": "Query order",
     "searchHint": "Operators:"

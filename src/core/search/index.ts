@@ -57,6 +57,8 @@ export function searchIndex(
   now = Date.now(),
 ): SearchHit[] {
   const q = parseQuery(raw);
+  // The index holds live Cards only; `in:trash` is answered by searchTrash (trash.ts) on the Search page.
+  if (q.trash) return [];
   const text = q.words.join(' ');
   const byId = new Map(rows.map((r) => [r.id, r]));
   const ranked = Boolean(text && ms);

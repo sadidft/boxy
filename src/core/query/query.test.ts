@@ -7,6 +7,7 @@ import {
   isEmptyQuery,
   lintQuery,
   matches,
+  parseLocalDate,
   parseQuery,
   smartDefaults,
   tokenize,
@@ -152,6 +153,37 @@ describe('query parser', () => {
     expect(lintQuery(q, ctx).map((i) => `${i.level}:${i.code}`)).toEqual(['warning:unknownTab', 'warning:boxNotHere']);
     expect(lintQuery(q, { tabs, scope: 'global' }).map((i) => i.code)).toEqual(['unknownTab']);
   });
+
+  it('reads before:, after: and in:trash, and rejects dates that do not exist', () => {
+    const q = parseQuery('before:2026-01 after:2025-06-15 in:trash');
+    expect(
+      q.bounds.map((b) => [
+        b.op,
+        new Date(b.at).getFullYear(),
+        new Date(b.at).getMonth() + 1,
+        new Date(b.at).getDate(),
+        b.negated,
+      ]),
+    ).toEqual([
+      ['before', 2026, 1, 1, false],
+      ['after', 2025, 6, 15, false],
+    ]);
+    expect(q.trash).toBe(true);
+    expect(q.tabs).toEqual([]);
+    expect(isEmptyQuery(q)).toBe(false);
+    expect(parseQuery('-in:trash').trash).toBe(false);
+    expect(parseQuery('-before:2026').bounds[0]?.negated).toBe(true);
+    for (const bad of ['before:2026-13', 'after:2026-02-30', 'before:yesterday', 'after:']) {
+      const issues = parseQuery(bad).issues.map((i) => i.code);
+      expect(issues, bad).toEqual([bad.endsWith(':') ? 'emptyOperator' : 'unknownDate']);
+    }
+    expect(parseLocalDate('2026-2-5')).toBe(new Date(2026, 1, 5).getTime());
+    expect(parseLocalDate('2026')).toBe(new Date(2026, 0, 1).getTime());
+    expect(parseLocalDate('20260205')).toBeNull();
+    // A Smart Tab never shows the Trash; the Search page does.
+    expect(lintQuery(parseQuery('in:trash'), ctx).map((i) => i.code)).toEqual(['trashNotHere']);
+    expect(lintQuery(parseQuery('in:trash'), { tabs, scope: 'global' })).toEqual([]);
+  });
 });
 
 describe('query matching', () => {
@@ -180,6 +212,19 @@ describe('query matching', () => {
     expect(run('updated:1w')).toEqual(['thanks', 'follow']);
     expect(run('copied:2d')).toEqual(['decline']);
     expect(run('-updated:1w')).toEqual(['decline', 'hours']);
+  });
+
+  it('bounds the last edit with before: (exclusive) and after: (inclusive)', () => {
+    // thanks and follow were edited in September 2026, decline and hours in August.
+    expect(run('before:2026-09-01')).toEqual(['decline', 'hours']);
+    expect(run('after:2026-09-01')).toEqual(['thanks', 'follow']);
+    expect(run('-before:2026-09-01')).toEqual(['thanks', 'follow']);
+    expect(run('after:2026')).toEqual(['thanks', 'decline', 'follow', 'hours']);
+    expect(run('before:2026')).toEqual([]);
+    expect(run('after:2026-08 before:2026-09-01 #email')).toEqual(['decline']);
+    const edge = card({ id: 'edge', updatedAt: new Date(2026, 8, 1).getTime() });
+    expect(matches(fromCard(edge), parseQuery('after:2026-09-01'), ctx)).toBe(true);
+    expect(matches(fromCard(edge), parseQuery('before:2026-09-01'), ctx)).toBe(false);
   });
 
   it('sorts with pinned first, follows the tab order for manual, and applies limit', () => {

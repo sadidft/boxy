@@ -623,6 +623,8 @@
     "synLabel": "label warna",
     "synTab": "hanya Card dari Tab itu",
     "synWindow": "dibuat, diedit, atau disalin dalam hitungan hari, minggu, bulan, tahun",
+    "synBound": "terakhir diedit sebelum tanggal itu (tahun, bulan, atau hari); after: berarti pada atau sesudah",
+    "synTrash": "Card di Trash, bukan Card aktif; berlaku di halaman Search, bukan di Smart Tab",
     "synSort": "urutan dan jumlah maksimum Card; sort: manual, title, newest, oldest, updated, copied, lastcopied",
     "issueUnknownValue": "bukan nilai yang dikenal. Pakai salah satu: {{values}}.",
     "issueUnknownWindow": "bukan rentang waktu. Pakai angka dan d, w, m, atau y, misalnya {{values}}.",
@@ -632,6 +634,8 @@
     "issueAsText": "bukan operator, jadi dicari sebagai teks biasa.",
     "issueUnknownTab": "menyebut Tab yang tidak ada di Box ini: {{name}}.",
     "issueBoxNotHere": "diabaikan di sini: Smart Tab hanya melihat Box ini.",
+    "issueUnknownDate": "bukan tanggal. Pakai tahun, bulan, atau hari, misalnya {{values}}.",
+    "issueTrashNotHere": "diabaikan di sini: Smart Tab tidak pernah menampilkan Trash. Pakai di halaman Search.",
     "cmdNewSmartTab": "Smart Tab baru",
     "sortQuery": "Urutan query",
     "searchHint": "Operator:"
