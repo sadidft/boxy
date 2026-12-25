@@ -225,6 +225,11 @@ function Storage() {
             </Button>
           </Row>
         ))}
+        <Row label={settings.lastExportAt ? t('storage.lastExport', { when: fmt.relative(settings.lastExportAt) }) : t('storage.noExport')} hint={t('storage.exportHint')}>
+          <Button size="sm" icon="download" onClick={() => void (counts?.cards ? exportAll() : toast(t('import.nothingToExport')))}>
+            {t('common.export')}
+          </Button>
+        </Row>
       </Section>
       {handoff ? (
         <Section title={t('storage.legacyTitle')}>

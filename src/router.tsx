@@ -49,9 +49,10 @@ const indexRoute = createRoute({
     const db = getDB();
     const boxCount = await db.boxes.count();
     if (boxCount === 0 && !settings.onboardingDone) throw redirect({ to: '/onboarding' });
-    if (settings.lastBoxId && (await db.boxes.get(settings.lastBoxId))) throw redirect({ to: '/b/$boxId', params: { boxId: settings.lastBoxId } });
-    const first = await db.boxes.orderBy('order').first();
-    if (first && !first.archived) throw redirect({ to: '/b/$boxId', params: { boxId: first.id } });
+    const last = settings.lastBoxId ? await db.boxes.get(settings.lastBoxId) : undefined;
+    if (last && !last.archived) throw redirect({ to: '/b/$boxId', params: { boxId: last.id } });
+    const first = (await db.boxes.orderBy('order').toArray()).find((b) => !b.archived);
+    if (first) throw redirect({ to: '/b/$boxId', params: { boxId: first.id } });
   },
   component: HomePage,
 });

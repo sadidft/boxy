@@ -10,7 +10,10 @@ export interface Toast {
   message: string;
   kind?: 'info' | 'success' | 'error';
   action?: { label: string; onClick: () => void };
+  /** Milliseconds until it goes away on its own; 0 keeps it until the user closes it. */
   timeout?: number;
+  /** Called when the user closes the toast (not when it times out or its action runs). */
+  onDismiss?: () => void;
 }
 
 interface UIState {
@@ -91,7 +94,8 @@ export const useUI = create<UIState>((set, get) => ({
     set({ selectedIds: next, anchorId: shouldSelect ? id : get().anchorId });
   },
   setSelected: (ids, anchorId) => set({ selectedIds: new Set(ids), ...(anchorId !== undefined ? { anchorId } : {}) }),
-  clearSelection: () => (get().selectedIds.size || get().anchorId ? set({ selectedIds: new Set<CardId>(), anchorId: null }) : undefined),
+  clearSelection: () =>
+    get().selectedIds.size || get().anchorId ? set({ selectedIds: new Set<CardId>(), anchorId: null }) : undefined,
   openPalette: (initial = '') => set({ paletteOpen: true, paletteInitial: initial }),
   closePalette: () => set({ paletteOpen: false }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
@@ -107,4 +111,5 @@ export const useUI = create<UIState>((set, get) => ({
   dismissToast: (id) => set({ toasts: get().toasts.filter((x) => x.id !== id) }),
 }));
 
-export const toast = (message: string, opts: Omit<Toast, 'id' | 'message'> = {}) => useUI.getState().toast({ message, ...opts });
+export const toast = (message: string, opts: Omit<Toast, 'id' | 'message'> = {}) =>
+  useUI.getState().toast({ message, ...opts });

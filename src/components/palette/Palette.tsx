@@ -77,7 +77,7 @@ export function Palette({ commands, onNeedsFill }: { commands: Command[]; onNeed
     if (mode === 'boxes') {
       return (boxes ?? [])
         .filter((b) => !needle || b.name.toLowerCase().includes(needle))
-        .map((b) => ({ key: `box-${b.id}`, icon: <BoxAvatar box={b} size={22} />, title: b.name, subtitle: t('common.cards', { count: b.cardCount }), run: () => void navigate({ to: '/b/$boxId', params: { boxId: b.id } }) }));
+        .map((b) => ({ key: `box-${b.id}`, icon: <BoxAvatar box={b} size={22} />, title: b.name, subtitle: b.archived ? `${t('shell.archived')} · ${t('common.cards', { count: b.cardCount })}` : t('common.cards', { count: b.cardCount }), run: () => void navigate({ to: '/b/$boxId', params: { boxId: b.id } }) }));
     }
     const hits = searchIndex(index, rows ?? [], boxNames, q, 40);
     return hits.map(({ row }) => ({

@@ -1,7 +1,7 @@
 import i18n from '@/i18n';
 import { toast } from '@/app/ui-store';
 import { useSettings } from '@/app/settings-store';
-import { removeBox } from '@/data/repo/boxes';
+import { archiveBox, removeBox } from '@/data/repo/boxes';
 import { removeTab } from '@/data/repo/tabs';
 import { createCard, getCard, recordCopy, rememberVar, removeCard } from '@/data/repo/cards';
 import { restore } from '@/data/repo/trash';
@@ -25,6 +25,17 @@ export async function trashTab(boxId: BoxId, tabId: TabId, name: string): Promis
 export async function trashBox(boxId: BoxId, name: string): Promise<void> {
   const trashId = await removeBox(boxId);
   toast(i18n.t('shell.boxMovedToTrash', { name }), { action: { label: i18n.t('common.undo'), onClick: () => void restore(trashId) } });
+}
+
+/** Archive or bring back a Box, with an Undo on the toast. Returns the id of the next visible Box, if any. */
+export async function setBoxArchived(boxId: BoxId, name: string, on: boolean): Promise<BoxId | null> {
+  await archiveBox(boxId, on);
+  toast(i18n.t(on ? 'shell.boxArchived' : 'shell.boxUnarchived', { name }), {
+    action: { label: i18n.t('common.undo'), onClick: () => void archiveBox(boxId, !on) },
+  });
+  if (!on) return boxId;
+  const next = (await getDB().boxes.orderBy('order').toArray()).find((b) => !b.archived && b.id !== boxId);
+  return next?.id ?? null;
 }
 
 export interface TemplateContextData {

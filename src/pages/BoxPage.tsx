@@ -18,7 +18,7 @@ import { CardGrid } from '@/components/cards/CardGrid';
 import { CardEditor } from '@/components/editor/CardEditor';
 import { TabDialog } from '@/components/dialogs/TabDialog';
 import { BoxDialog } from '@/components/dialogs/BoxDialog';
-import { trashBox } from '@/app/actions';
+import { setBoxArchived, trashBox } from '@/app/actions';
 import { useMediaQuery } from '@/hooks/media';
 
 export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: string; cardId?: string }) {
@@ -185,12 +185,19 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
       ['lastCopied', t('shell.sortLastCopied')],
     ] as [SortMode, string][]
   ).map(([v, label]) => ({ id: v, label, checked: sort === v, onSelect: () => setSort(v) }));
+  const toggleArchive = async () => {
+    const next = await setBoxArchived(box.id, box.name, !box.archived);
+    if (next === box.id) return;
+    if (next) await navigate({ to: '/b/$boxId', params: { boxId: next } });
+    else await navigate({ to: '/' });
+  };
   const boxMenu: MenuItemSpec[] = [
     { id: 'edit', label: t('shell.editBox'), icon: 'pencil', onSelect: () => setBoxDialog(true) },
     { id: 'newtab', label: t('shell.newTab'), icon: 'plus', onSelect: () => setTabDialog({ open: true }) },
     { id: 'newsmart', label: t('smart.newSmartTab'), icon: 'sparkles', onSelect: () => setTabDialog({ open: true, initialQuery: '' }) },
     { id: 'export', label: t('import.exportBox'), icon: 'download', onSelect: () => void import('@/app/backup').then((m) => m.exportBox(box.id, box.name)) },
-    { id: 'trash', label: t('common.moveToTrash'), icon: 'trash-2', danger: true, separatorBefore: true, onSelect: () => void trashBox(box.id, box.name).then(() => navigate({ to: '/' })) },
+    { id: 'archive', label: box.archived ? t('shell.unarchiveBox') : t('shell.archiveBox'), icon: box.archived ? 'archive-restore' : 'archive', separatorBefore: true, onSelect: () => void toggleArchive() },
+    { id: 'trash', label: t('common.moveToTrash'), icon: 'trash-2', danger: true, onSelect: () => void trashBox(box.id, box.name).then(() => navigate({ to: '/' })) },
   ];
 
   const editor = openCardData ? <CardEditor key={openCardData.id} card={openCardData} onClose={closeCard} onNeedsFill={(c) => shell.openFill(c)} fullscreen={isMobile} /> : null;
@@ -200,6 +207,15 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
   return (
     <div className="flex h-full min-h-0 flex-col">
       <TabStrip box={box} tabs={tabs} activeTabId={activeTab?.id} smartCount={smart ? cards?.length : undefined} />
+      {box.archived ? (
+        <div className="flex items-center gap-2 border-b border-line bg-surface2/60 px-3 py-1 text-[0.85em] text-muted" role="status">
+          <Icon name="archive" size={14} />
+          <span className="min-w-0 flex-1">{t('shell.archivedBanner')}</span>
+          <Button size="sm" variant="ghost" icon="archive-restore" onClick={() => void toggleArchive()}>
+            {t('shell.unarchiveBox')}
+          </Button>
+        </div>
+      ) : null}
       <Omnibar box={box} tab={activeTab} onNewCard={() => void newCard('text')} onSaveSmartTab={(q) => setTabDialog({ open: true, initialQuery: q })} />
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -207,7 +223,7 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
             <Menu label={t('shell.filter')} align="start" trigger={<button type="button" className="chip" data-on={filter !== 'all' ? 'true' : undefined}><Icon name="filter" size={13} /> {filter === 'all' ? t('shell.filter') : filterItems.find((f) => f.id === filter)?.label}</button>} items={filterItems} />
             <Menu label={t('shell.sort')} align="start" trigger={<button type="button" className="chip" data-on={sort !== 'manual' ? 'true' : undefined}><Icon name="arrow-up-down" size={13} /> {sortItems.find((s) => s.id === sort)?.label}</button>} items={sortItems} />
             <span className="ml-auto text-dim">{cards ? t('common.cards', { count: cards.length }) : ''}</span>
-            <Menu label={`${box.name}: ${t('common.menu')}`} trigger={<IconButton icon="ellipsis" label={t('common.more')} tooltip={false} />} items={boxMenu} />
+            <Menu label={`${box.name}: ${t('common.menu')}`} trigger={<IconButton icon="ellipsis" label={`${box.name}: ${t('common.menu')}`} tooltip={false} />} items={boxMenu} />
             <Menu label={t('common.new')} trigger={<IconButton icon="plus" label={t('common.new')} tooltip={false} />} items={[{ id: 'text', label: t('cards.typeText'), icon: 'file-text', onSelect: () => void newCard('text') }, { id: 'table', label: t('cards.typeTable'), icon: 'table', onSelect: () => void newCard('table') }]} />
           </div>
           <div className="min-h-0 flex-1">

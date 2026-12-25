@@ -63,6 +63,11 @@ export async function updateBox(id: BoxId, patch: BoxPatch): Promise<void> {
   await flushProjections(id);
 }
 
+/** Hides a Box from the rail and shortcuts without touching its Cards; search and the palette still reach it. */
+export async function archiveBox(id: BoxId, on: boolean): Promise<void> {
+  await updateBox(id, { archived: on });
+}
+
 export async function reorderBox(id: BoxId, afterId: BoxId | null, beforeId: BoxId | null): Promise<void> {
   const db = getDB();
   const after = afterId ? await db.boxes.get(afterId) : undefined;

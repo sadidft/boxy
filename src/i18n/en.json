@@ -62,7 +62,7 @@
     "newBox": "New Box",
     "editBox": "Edit Box",
     "archiveBox": "Archive Box",
-    "unarchiveBox": "Unarchive Box",
+    "unarchiveBox": "Bring back",
     "archived": "Archived",
     "archivedBoxes": "Archived Boxes",
     "trash": "Trash",
@@ -137,7 +137,12 @@
     "shortcutsHelp": "Keyboard shortcuts",
     "openInPalette": "Open in palette",
     "windowControls": "Window controls",
-    "mobileNav": "Main navigation"
+    "mobileNav": "Main navigation",
+    "boxArchived": "\"{{name}}\" archived. It stays searchable.",
+    "boxUnarchived": "\"{{name}}\" is back in the rail.",
+    "archivedBanner": "This Box is archived: hidden from the rail and shortcuts, still searchable.",
+    "showArchived": "Show archived Boxes",
+    "hideArchived": "Hide archived Boxes"
   },
   "cards": {
     "typeText": "Text",
@@ -419,7 +424,15 @@
     "resetDone": "Everything was removed.",
     "historyRow_one": "{{count}} Card version kept",
     "historyRow_other": "{{count}} Card versions kept",
-    "historyHint": "{{size}} of history. Up to {{max}} versions per Card; removed together with the Card when Trash is emptied."
+    "historyHint": "{{size}} of history. Up to {{max}} versions per Card; removed together with the Card when Trash is emptied.",
+    "remindNever_one": "{{count}} day on this device and no backup file yet. Export one to keep your Cards safe.",
+    "remindNever_other": "{{count}} days on this device and no backup file yet. Export one to keep your Cards safe.",
+    "remindOld_one": "Your last backup file is {{count}} day old.",
+    "remindOld_other": "Your last backup file is {{count}} days old.",
+    "remindExport": "Export now",
+    "lastExport": "Last export file: {{when}}",
+    "noExport": "No export file yet",
+    "exportHint": "Only an export file leaves this device. Keep one somewhere else."
   },
   "import": {
     "title": "Import",
@@ -571,7 +584,11 @@
     "goHome": "Go to Boxes",
     "invalidName": "Enter a name",
     "storageBlocked": "Boxy cannot open its storage. Private browsing modes and some browser settings block IndexedDB.",
-    "unexpected": "Unexpected error. Your data is safe on this device."
+    "unexpected": "Unexpected error. Your data is safe on this device.",
+    "crashTitle": "Boxy could not draw its screen.",
+    "crashBody": "Your data is still on this device. Reload to try again, or download a backup first.",
+    "emergencyExport": "Download a backup",
+    "emergencyExported": "Backup downloaded:"
   },
   "smart": {
     "kind": "Tab type",

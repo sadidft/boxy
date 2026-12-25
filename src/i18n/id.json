@@ -59,9 +59,9 @@
     "newBox": "Box baru",
     "editBox": "Ubah Box",
     "archiveBox": "Arsipkan Box",
-    "unarchiveBox": "Keluarkan dari arsip",
-    "archived": "Diarsipkan",
-    "archivedBoxes": "Box yang diarsipkan",
+    "unarchiveBox": "Kembalikan",
+    "archived": "Arsip",
+    "archivedBoxes": "Box arsip",
     "trash": "Trash",
     "settings": "Pengaturan",
     "newTab": "Tab baru",
@@ -134,7 +134,12 @@
     "shortcutsHelp": "Pintasan keyboard",
     "openInPalette": "Buka di palette",
     "windowControls": "Kontrol jendela",
-    "mobileNav": "Navigasi utama"
+    "mobileNav": "Navigasi utama",
+    "boxArchived": "\"{{name}}\" diarsipkan. Masih bisa dicari.",
+    "boxUnarchived": "\"{{name}}\" kembali ke rail.",
+    "archivedBanner": "Box ini diarsipkan: disembunyikan dari rail dan pintasan, masih bisa dicari.",
+    "showArchived": "Tampilkan Box arsip",
+    "hideArchived": "Sembunyikan Box arsip"
   },
   "cards": {
     "typeText": "Teks",
@@ -413,7 +418,13 @@
     "resetDone": "Semua data telah dihapus.",
     "historyRow_one": "{{count}} versi Card tersimpan",
     "historyRow_other": "{{count}} versi Card tersimpan",
-    "historyHint": "{{size}} riwayat. Maksimal {{max}} versi per Card; dihapus bersama Card saat Trash dikosongkan."
+    "historyHint": "{{size}} riwayat. Maksimal {{max}} versi per Card; dihapus bersama Card saat Trash dikosongkan.",
+    "remindExport": "Ekspor sekarang",
+    "lastExport": "Berkas ekspor terakhir: {{when}}",
+    "noExport": "Belum ada berkas ekspor",
+    "exportHint": "Hanya berkas ekspor yang keluar dari perangkat ini. Simpan satu di tempat lain.",
+    "remindNever_other": "{{count}} hari di perangkat ini dan belum ada berkas cadangan. Ekspor satu agar Card kamu aman.",
+    "remindOld_other": "Berkas cadangan terakhirmu berumur {{count}} hari."
   },
   "import": {
     "title": "Impor",
@@ -564,7 +575,11 @@
     "goHome": "Ke daftar Box",
     "invalidName": "Isi namanya",
     "storageBlocked": "Boxy tidak bisa membuka penyimpanannya. Mode penyamaran dan sebagian pengaturan browser memblokir IndexedDB.",
-    "unexpected": "Kesalahan tak terduga. Datamu aman di perangkat ini."
+    "unexpected": "Kesalahan tak terduga. Datamu aman di perangkat ini.",
+    "crashTitle": "Boxy tidak bisa menggambar layarnya.",
+    "crashBody": "Data kamu masih ada di perangkat ini. Muat ulang untuk mencoba lagi, atau unduh cadangan dulu.",
+    "emergencyExport": "Unduh cadangan",
+    "emergencyExported": "Cadangan terunduh:"
   },
   "smart": {
     "kind": "Jenis Tab",

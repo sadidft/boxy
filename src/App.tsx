@@ -346,13 +346,16 @@ export function RouteError({ error, reset }: { error: unknown; reset?: () => voi
           <summary>{t('errors.details')}</summary>
           <pre className="mt-1 overflow-auto whitespace-pre-wrap">{error instanceof Error ? `${error.name}: ${error.message}` : String(error)}</pre>
         </details>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={() => (reset ? reset() : window.location.reload())}>
             {t('errors.reload')}
           </Button>
           <Link to="/" className="btn">
             {t('errors.goHome')}
           </Link>
+          <Button icon="download" onClick={() => void exportAll()}>
+            {t('errors.emergencyExport')}
+          </Button>
         </div>
       </div>
     </div>

@@ -14,7 +14,7 @@ interface SettingsState {
 }
 
 const THEME_KEY = 'boxy.theme';
-const media = typeof window !== 'undefined' && 'matchMedia' in window ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const media = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 export function resolveTheme(setting: ThemeSetting): ThemeName {
   if (setting === 'system') return media?.matches === false ? 'light' : 'dark';

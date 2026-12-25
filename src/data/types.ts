@@ -217,6 +217,12 @@ export interface Settings {
   lastTabByBox: Record<BoxId, TabId>;
   autoBackup: { enabled: boolean; lastAt?: number; lastFile?: string };
   clipboardClearSeconds: 0 | 30 | 60;
+  /** First start on this device; the backup reminder counts from here until the first export. */
+  installedAt?: number;
+  /** Last time a full export file was downloaded (the only backup that leaves the device). */
+  lastExportAt?: number;
+  /** "Later" on the backup reminder; it stays quiet for a week. */
+  backupReminderSnoozedAt?: number;
 }
 
 export const defaultSettings: Settings = {

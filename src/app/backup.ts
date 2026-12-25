@@ -28,7 +28,51 @@ export async function exportAll(): Promise<string> {
   const name = exportFileName('full');
   downloadText(name, JSON.stringify(exp, null, 2));
   toast(i18n.t('import.exported', { file: name }), { kind: 'success' });
+  await useSettings.getState().update({ lastExportAt: Date.now() });
   return name;
+}
+
+/**
+ * Last resort when the interface is broken: builds the full export without touching React or the router. The
+ * caller decides how to show the result; this never throws for the common failure modes.
+ */
+export async function emergencyExport(): Promise<string> {
+  try {
+    await flushProjections();
+  } catch {
+    // The doc layer may be the broken part; export what Dexie and the docs still give us.
+  }
+  const exp = await buildExport('full');
+  const name = exportFileName('full').replace('.json', '-emergency.json');
+  downloadText(name, JSON.stringify(exp, null, 2));
+  return name;
+}
+
+/** Once a month, if a meaningful amount of data has never left the device, ask for an export (see backup-reminder.ts). */
+export async function maybeRemindBackup(): Promise<void> {
+  const store = useSettings.getState();
+  if (!store.settings.installedAt) {
+    // Devices that predate this field start from their oldest Box, so long-standing data counts from day one.
+    const boxes = await getDB().boxes.toArray();
+    const oldest = boxes.reduce((min, b) => Math.min(min, b.createdAt), Date.now());
+    await store.update({ installedAt: oldest });
+    return;
+  }
+  const { backupReminder } = await import('@/app/backup-reminder');
+  const cardCount = await getDB().cards_index.count();
+  const decision = backupReminder({ settings: store.settings, cardCount, now: Date.now() });
+  if (!decision.remind) return;
+  toast(
+    decision.neverExported
+      ? i18n.t('storage.remindNever', { count: decision.daysSince })
+      : i18n.t('storage.remindOld', { count: decision.daysSince }),
+    {
+      kind: 'info',
+      timeout: 0,
+      action: { label: i18n.t('storage.remindExport'), onClick: () => void exportAll() },
+      onDismiss: () => void useSettings.getState().update({ backupReminderSnoozedAt: Date.now() }),
+    },
+  );
 }
 
 export async function exportBox(boxId: string, boxName: string): Promise<string> {

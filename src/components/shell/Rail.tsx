@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useBoxes, useCounts } from '@/hooks/data';
@@ -59,10 +59,15 @@ function RailBox({ box, index, active }: { box: BoxMeta; index: number; active: 
 
 export function Rail({ activeBoxId }: { activeBoxId?: string }) {
   const { t } = useTranslation();
-  const boxes = useBoxes();
+  const allBoxes = useBoxes(true);
+  const boxes = useMemo(() => allBoxes?.filter((b) => !b.archived), [allBoxes]);
+  const archived = useMemo(() => allBoxes?.filter((b) => b.archived) ?? [], [allBoxes]);
   const counts = useCounts();
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  // The archived Box being viewed is always visible, so the rail never loses the current page.
+  const visibleArchived = showArchived ? archived : archived.filter((b) => b.id === activeBoxId);
   const onReorder = async (plan: ReorderPlan<BoxMeta>) => {
     await reorderBox(plan.activeId, plan.afterId, plan.beforeId);
   };
@@ -81,6 +86,32 @@ export function Rail({ activeBoxId }: { activeBoxId?: string }) {
             <Icon name="plus" size={18} />
           </button>
         </Tooltip>
+        {archived.length > 0 ? (
+          <>
+            <Tooltip label={`${showArchived ? t('shell.hideArchived') : t('shell.showArchived')} (${archived.length})`} side="right">
+              <button
+                type="button"
+                onClick={() => setShowArchived((v) => !v)}
+                className="mt-1 flex h-7 w-[38px] items-center justify-center rounded-[8px] text-dim hover:text-text"
+                aria-label={showArchived ? t('shell.hideArchived') : t('shell.showArchived')}
+                aria-pressed={showArchived}
+              >
+                <Icon name="archive" size={15} />
+              </button>
+            </Tooltip>
+            <ul className="flex flex-col items-center gap-1.5 opacity-60" aria-label={t('shell.archivedBoxes')}>
+              {visibleArchived.map((box) => (
+                <li key={box.id}>
+                  <Tooltip label={`${box.name} (${t('shell.archived')})`} side="right">
+                    <Link to="/b/$boxId" params={{ boxId: box.id }} className="relative block rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={`${box.name} (${t('shell.archived')})`} aria-current={box.id === activeBoxId ? 'page' : undefined}>
+                      <BoxAvatar box={box} active={box.id === activeBoxId} />
+                    </Link>
+                  </Tooltip>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </div>
       <div className="mt-auto flex flex-col items-center gap-1 border-t border-line pt-2">
         <Link to="/trash" className="relative" aria-label={t('shell.trash')}>
