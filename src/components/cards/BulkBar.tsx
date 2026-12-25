@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from '@tanstack/react-router';
 import type { BoxMeta, Card, CardId, LabelColor, Tab } from '@/data/types';
 import { labelColors } from '@/styles/tokens';
-import { useBoxes } from '@/hooks/data';
-import { listTabs } from '@/data/repo/tabs';
-import { bulkDuplicate, bulkMoveToTab, bulkTrash, bulkUpdate, moveCardsToBox, undoMove } from '@/data/repo/bulk';
+import { bulkDuplicate, bulkMoveToTab, bulkTrash, bulkUpdate } from '@/data/repo/bulk';
+import { MoveDialog } from '@/components/dialogs/MoveDialog';
 import { restore } from '@/data/repo/trash';
 import { undo } from '@/data/repo/undo';
 import { exportCards } from '@/app/backup';
 import { toast, useUI } from '@/app/ui-store';
 import { Icon } from '@/components/ui/Icon';
 import { Button, Dialog, Field, IconButton, Menu, type MenuItemSpec } from '@/components/ui/primitives';
-import { BoxAvatar } from '@/components/shell/Rail';
 
 export interface BulkBarProps {
   box: BoxMeta;
@@ -26,11 +23,9 @@ export interface BulkBarProps {
 /** Toolbar shown above the grid while cards are checked. Every action reports and offers Undo. */
 export function BulkBar({ box, tabs, cards, ids, onSelectAll, onClear }: BulkBarProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const boxes = useBoxes();
   const [tagDialog, setTagDialog] = useState<'add' | 'remove' | null>(null);
   const [tagValue, setTagValue] = useState('');
-  const [boxPick, setBoxPick] = useState<{ box: BoxMeta; tabs: Tab[] } | null>(null);
+  const [movePick, setMovePick] = useState(false);
   const [busy, setBusy] = useState(false);
   const clearSelection = useUI((s) => s.clearSelection);
   const selected = cards.filter((c) => ids.includes(c.id));
@@ -77,22 +72,6 @@ export function BulkBar({ box, tabs, cards, ids, onSelectAll, onClear }: BulkBar
       clearSelection();
       withUndo(t('bulk.moved', { count: moved, target: tab.name }));
     });
-  const moveBox = (target: BoxMeta, tab: Tab) =>
-    run(async () => {
-      const receipt = await moveCardsToBox(box.id, ids, target.id, tab.id);
-      setBoxPick(null);
-      clearSelection();
-      toast(t('bulk.moved', { count: receipt.cards.length, target: `${target.name} / ${tab.name}` }), {
-        kind: 'success',
-        action: {
-          label: t('common.undo'),
-          onClick: () =>
-            void undoMove(receipt).catch((e: unknown) =>
-              toast(e instanceof Error ? e.message : t('errors.generic'), { kind: 'error' }),
-            ),
-        },
-      });
-    });
   const duplicate = () =>
     run(async () => {
       const created = await bulkDuplicate(box.id, ids, t('cards.duplicateSuffix'));
@@ -131,21 +110,7 @@ export function BulkBar({ box, tabs, cards, ids, onSelectAll, onClear }: BulkBar
   ];
   const moveMenu: MenuItemSpec[] = [
     ...tabs.map((x) => ({ id: `tab-${x.id}`, label: x.name, icon: x.icon, onSelect: () => void moveTab(x) })),
-    ...(boxes ?? [])
-      .filter((b) => b.id !== box.id)
-      .map((b) => ({
-        id: `box-${b.id}`,
-        label: `${t('bulk.toBox')}: ${b.name}`,
-        icon: b.icon || 'box',
-        separatorBefore: b.id === (boxes ?? []).find((x) => x.id !== box.id)?.id,
-        onSelect: () => {
-          void listTabs(b.id).then((all) => {
-            const bt = all.filter((x) => x.kind !== 'smart');
-            if (bt.length === 0) toast(t('bulk.noTabs', { box: b.name }), { kind: 'error' });
-            else setBoxPick({ box: b, tabs: bt });
-          });
-        },
-      })),
+    { id: 'another-box', label: t('move.anotherBox'), icon: 'box', separatorBefore: tabs.length > 0, onSelect: () => setMovePick(true) },
   ];
 
   return (
@@ -232,42 +197,7 @@ export function BulkBar({ box, tabs, cards, ids, onSelectAll, onClear }: BulkBar
         </Field>
       </Dialog>
 
-      <Dialog
-        open={boxPick !== null}
-        onOpenChange={(o) => !o && setBoxPick(null)}
-        title={boxPick ? `${t('cards.moveTo')}: ${boxPick.box.name}` : ''}
-        description={t('bulk.pickTab')}
-        width="sm"
-      >
-        {boxPick ? (
-          <ul className="flex flex-col gap-1">
-            {boxPick.tabs.map((tab) => (
-              <li key={tab.id}>
-                <button
-                  type="button"
-                  className="flex w-full items-center gap-2 rounded-control border border-line px-3 py-2 text-left hover:border-accent"
-                  disabled={busy}
-                  onClick={() => void moveBox(boxPick.box, tab)}
-                >
-                  <BoxAvatar box={boxPick.box} size={22} />
-                  <Icon name={tab.icon} size={14} className="text-muted" />
-                  <span className="flex-1 truncate">{tab.name}</span>
-                  <Icon name="arrow-right" size={14} className="text-dim" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <p className="mt-3 text-[0.85em] text-dim">
-          <button
-            type="button"
-            className="text-accent hover:underline"
-            onClick={() => boxPick && void navigate({ to: '/b/$boxId', params: { boxId: boxPick.box.id } })}
-          >
-            {t('palette.cmdGoBox')}: {boxPick?.box.name}
-          </button>
-        </p>
-      </Dialog>
+      <MoveDialog open={movePick} onOpenChange={setMovePick} fromBoxId={box.id} fromTabId={cards[0]?.tabId} cardIds={ids} onMoved={clearSelection} />
     </div>
   );
 }

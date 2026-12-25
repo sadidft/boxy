@@ -1,5 +1,23 @@
 [
   {
+    "key": "2026-09-move-anywhere",
+    "date": "2026-09",
+    "en": {
+      "title": "Move Cards to any Box",
+      "items": [
+        "The Card menu and the bulk bar offer \"Another Box\": one picker lists every Tab of every Box, with a filter, and the move can be undone.",
+        "With a Card open, >move to in the palette moves it and follows it to its new place."
+      ]
+    },
+    "id": {
+      "title": "Pindahkan Card ke Box mana pun",
+      "items": [
+        "Menu Card dan bilah aksi massal punya \"Box lain\": satu pemilih menampilkan semua Tab dari semua Box, dengan penyaring, dan pemindahan bisa dibatalkan.",
+        "Saat sebuah Card terbuka, >move to di palette memindahkannya dan mengikutinya ke tempat barunya."
+      ]
+    }
+  },
+  {
     "key": "2026-09-markdown-csv",
     "date": "2026-09",
     "en": {

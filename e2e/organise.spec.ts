@@ -62,7 +62,7 @@ test.describe('organise', () => {
     await cards(page)
       .nth(1)
       .click({ modifiers: ['Control'] });
-    await bar.getByRole('button', { name: /^Move to Tab$/ }).click();
+    await bar.getByRole('button', { name: /^Move to$/ }).click();
     await page.getByRole('menuitem', { name: /^Shell$/ }).click();
     await expect(page.getByText('2 Cards moved to Shell').first()).toBeVisible();
     await expect(cards(page)).toHaveCount(1);
@@ -249,7 +249,7 @@ test.describe('organise', () => {
     // Move targets never include a Smart Tab (it owns no cards).
     await cards(page).first().hover();
     await cards(page).first().getByRole('button', { name: /More/ }).click();
-    await page.getByRole('menuitem', { name: /^Move to Tab/ }).hover();
+    await page.getByRole('menuitem', { name: /^Move to$/ }).hover();
     await expect(page.getByRole('menuitem', { name: /Email drafts/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
   });

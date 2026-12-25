@@ -163,7 +163,7 @@
     "quickSlot": "Slot Quick Bar",
     "clearSlot": "Keluarkan dari Quick Bar",
     "duplicate": "Gandakan",
-    "moveTo": "Pindahkan ke Tab",
+    "moveTo": "Pindahkan ke",
     "movedTo": "Dipindahkan ke \"{{tab}}\"",
     "delete": "Pindahkan ke Trash",
     "movedToTrash": "Card dipindahkan ke Trash",
@@ -591,7 +591,9 @@
     "cmdGoTab": "Ke Tab",
     "current": "aktif",
     "manageTags": "Kelola tag: ubah nama, gabungkan, hapus",
-    "cmdWhatsNew": "Yang baru"
+    "cmdWhatsNew": "Yang baru",
+    "cmdMoveCard": "Pindahkan Card ini ke",
+    "cmdMoveSelection_other": "Pindahkan {{count}} Card terpilih ke"
   },
   "errors": {
     "notFound": "Tidak ditemukan",
@@ -735,10 +737,7 @@
     "trashed_other": "{{count}} Card dipindah ke Trash",
     "addTags": "Tambah tag",
     "removeTags": "Hapus tag",
-    "tagsHint": "Pisahkan beberapa tag dengan koma atau spasi.",
-    "toBox": "Box",
-    "pickTab": "Pilih Tab yang menerima Card.",
-    "noTabs": "{{box}} belum punya Tab."
+    "tagsHint": "Pisahkan beberapa tag dengan koma atau spasi."
   },
   "dnd": {
     "instructions": "Untuk mengubah urutan, tekan Spasi untuk mengangkat, pindahkan dengan tombol panah, tekan Spasi lagi untuk meletakkan atau Escape untuk membatalkan. Menyeret dengan mouse atau tekan lama di layar sentuh juga bisa.",
@@ -781,5 +780,15 @@
   "changelog": {
     "title": "Yang baru di Boxy",
     "desc": "Terbaru di atas. Build id di halaman About menunjukkan build yang sedang kamu pakai."
+  },
+  "move": {
+    "title_other": "Pindahkan {{count}} Card ke",
+    "desc": "Tab mana pun di Box mana pun. Smart Tab tidak menampung Card, jadi tidak ditampilkan.",
+    "filter": "Saring Box dan Tab",
+    "targets": "Tujuan pemindahan",
+    "thisBox": "Box ini",
+    "anotherBox": "Box lain",
+    "noTargets": "Tidak ada Tab lain untuk tujuan. Buat dulu satu.",
+    "noMatch": "Tidak ada Box atau Tab yang cocok."
   }
 }

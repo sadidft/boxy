@@ -13,6 +13,7 @@ import { copyCardById, copyCard, setBoxArchived } from '@/app/actions';
 import { exportAll } from '@/app/backup';
 import { QuickCapture } from '@/components/dialogs/QuickCapture';
 import { WhatsNewDialog } from '@/components/dialogs/WhatsNew';
+import { MoveDialog } from '@/components/dialogs/MoveDialog';
 import { getDB } from '@/data/db';
 import { Rail } from '@/components/shell/Rail';
 import { BoxDialog } from '@/components/dialogs/BoxDialog';
@@ -43,6 +44,9 @@ export function AppShell() {
   const tabs = useTabs(params.boxId);
   const [fillCard, setFillCard] = useState<Card | null>(null);
   const [boxDialog, setBoxDialog] = useState(false);
+  /** `>move to`: the open Card, or the checked Cards of the current Tab. */
+  const [moveReq, setMoveReq] = useState<{ boxId: string; tabId?: string; ids: string[]; openCardId?: string } | null>(null);
+  const selectedCount = useUI((s) => s.selectedIds.size);
   const [captureOpen, setCaptureOpen] = useState(false);
   const newCardRef = useRef<(() => void) | null>(null);
   const openPalette = useUI((s) => s.openPalette);
@@ -128,6 +132,12 @@ export function AppShell() {
     ];
     if (currentBox) {
       const boxId = currentBox.id;
+      if (params.cardId) {
+        const cardId = params.cardId;
+        list.push({ id: 'move-card', label: t('palette.cmdMoveCard'), icon: 'folder-input', keywords: 'move to box tab', run: () => setMoveReq({ boxId, tabId: params.tabId, ids: [cardId], openCardId: cardId }) });
+      } else if (selectedCount > 0) {
+        list.push({ id: 'move-selection', label: t('palette.cmdMoveSelection', { count: selectedCount }), icon: 'folder-input', keywords: 'move to box tab', run: () => setMoveReq({ boxId, tabId: params.tabId, ids: [...useUI.getState().selectedIds] }) });
+      }
       list.push(
         { id: 'export-box', label: `${t('palette.cmdExportBox')}: ${currentBox.name}`, icon: 'download', keywords: 'export box', run: () => void import('@/app/backup').then((m) => m.exportBox(boxId, currentBox.name)) },
         {
@@ -155,7 +165,7 @@ export function AppShell() {
     ] as const;
     for (const [value, label] of locales) list.push({ id: `locale-${value}`, label: `${t('settings.language')}: ${label}`, icon: 'languages', keywords: 'language bahasa locale', detail: settings.locale === value ? t('palette.current') : undefined, run: () => void update({ locale: value }) });
     return list;
-  }, [t, shellActions, params.boxId, params.tabId, navigate, openPalette, setView, cycleTheme, update, settings.density, settings.theme, settings.locale, setShortcutsOpen, boxes, currentBox, tabs]);
+  }, [t, shellActions, params.boxId, params.tabId, params.cardId, selectedCount, navigate, openPalette, setView, cycleTheme, update, settings.density, settings.theme, settings.locale, setShortcutsOpen, boxes, currentBox, tabs]);
 
   // Global shortcuts.
   useEffect(() => {
@@ -278,6 +288,19 @@ export function AppShell() {
         <ShortcutList />
       </Dialog>
       <WhatsNewDialog />
+      {moveReq ? (
+        <MoveDialog
+          open
+          onOpenChange={(o) => !o && setMoveReq(null)}
+          fromBoxId={moveReq.boxId}
+          fromTabId={moveReq.tabId}
+          cardIds={moveReq.ids}
+          onMoved={(receipt) => {
+            if (moveReq.openCardId) void navigate({ to: '/b/$boxId/t/$tabId/c/$cardId', params: { boxId: receipt.toBoxId, tabId: receipt.toTabId, cardId: moveReq.openCardId } });
+            else useUI.getState().clearSelection();
+          }}
+        />
+      ) : null}
       <UpdateBanner />
       <Toaster />
     </ShellContext.Provider>

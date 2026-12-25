@@ -166,7 +166,7 @@
     "quickSlot": "Quick Bar slot",
     "clearSlot": "Remove from Quick Bar",
     "duplicate": "Duplicate",
-    "moveTo": "Move to Tab",
+    "moveTo": "Move to",
     "movedTo": "Moved to \"{{tab}}\"",
     "delete": "Move to Trash",
     "movedToTrash": "Card moved to Trash",
@@ -604,7 +604,10 @@
     "cmdGoTab": "Go to Tab",
     "current": "current",
     "manageTags": "Manage tags: rename, merge, remove",
-    "cmdWhatsNew": "What's new"
+    "cmdWhatsNew": "What's new",
+    "cmdMoveCard": "Move this Card to",
+    "cmdMoveSelection_one": "Move {{count}} selected Card to",
+    "cmdMoveSelection_other": "Move {{count}} selected Cards to"
   },
   "errors": {
     "notFound": "Not found",
@@ -757,10 +760,7 @@
     "trashed_other": "{{count}} Cards moved to Trash",
     "addTags": "Add tags",
     "removeTags": "Remove tags",
-    "tagsHint": "Separate several tags with commas or spaces.",
-    "toBox": "Box",
-    "pickTab": "Choose the Tab that receives the Cards.",
-    "noTabs": "{{box}} has no Tabs yet."
+    "tagsHint": "Separate several tags with commas or spaces."
   },
   "dnd": {
     "instructions": "To reorder, press Space to pick up, move with the arrow keys, press Space again to drop or Escape to cancel. Dragging with the mouse or a long press on touch also works.",
@@ -808,5 +808,16 @@
   "changelog": {
     "title": "What's new in Boxy",
     "desc": "Newest first. The build id on the About page tells you which build you are on."
+  },
+  "move": {
+    "title_one": "Move Card to",
+    "title_other": "Move {{count}} Cards to",
+    "desc": "Any Tab in any Box. Smart Tabs hold no Cards, so they are not listed.",
+    "filter": "Filter Boxes and Tabs",
+    "targets": "Move targets",
+    "thisBox": "this Box",
+    "anotherBox": "Another Box",
+    "noTargets": "There is no other Tab to move to. Create one first.",
+    "noMatch": "No Box or Tab matches."
   }
 }

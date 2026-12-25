@@ -4,6 +4,13 @@ What changed in Boxy, newest first. Generated from `src/content/changelog.json` 
 the same entries appear under Settings > About > What's new. Builds are identified by the calendar build id on
 the About page, not by a version number.
 
+## Move Cards to any Box
+
+September 2026 (`2026-09-move-anywhere`)
+
+- The Card menu and the bulk bar offer "Another Box": one picker lists every Tab of every Box, with a filter, and the move can be undone.
+- With a Card open, >move to in the palette moves it and follows it to its new place.
+
 ## Markdown and CSV, in and out
 
 September 2026 (`2026-09-markdown-csv`)

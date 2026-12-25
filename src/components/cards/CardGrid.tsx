@@ -16,6 +16,7 @@ import type { ReorderPlan } from '@/core/reorder';
 import { SortableList, useSortableItem } from '@/components/dnd/Sortable';
 import { CardItem, type CardItemProps } from './CardItem';
 import { BulkBar } from './BulkBar';
+import { MoveDialog } from '@/components/dialogs/MoveDialog';
 
 /** CardItem with the sortable wiring attached; a separate component so hooks run per card. */
 function SortableCard(props: Omit<CardItemProps, 'sortable'>) {
@@ -176,6 +177,8 @@ export function CardGrid({
 
   // Masonry: balanced columns, rendered progressively.
   const [masonryLimit, setMasonryLimit] = useState(60);
+  /** Card being moved to another Box through the picker (the Tab submenu covers this Box). */
+  const [moveId, setMoveId] = useState<string | null>(null);
   useEffect(() => setMasonryLimit(60), [tab.id, query, filter]);
   const masonryCols = useMemo(() => {
     if (view !== 'masonry') return [];
@@ -269,15 +272,17 @@ export function CardGrid({
           id: 'move',
           label: t('cards.moveTo'),
           icon: 'folder-input',
-          disabled: otherTabs.length === 0,
-          children: otherTabs.map((x) => ({
-            id: x.id,
-            label: x.name,
-            icon: x.icon,
-            onSelect: () => {
-              void moveCard(box.id, card.id, x.id, null, null).then(() => toast(t('cards.movedTo', { tab: x.name })));
-            },
-          })),
+          children: [
+            ...otherTabs.map((x) => ({
+              id: x.id,
+              label: x.name,
+              icon: x.icon,
+              onSelect: () => {
+                void moveCard(box.id, card.id, x.id, null, null).then(() => toast(t('cards.movedTo', { tab: x.name })));
+              },
+            })),
+            { id: 'another-box', label: t('move.anotherBox'), icon: 'box', separatorBefore: otherTabs.length > 0, onSelect: () => setMoveId(card.id) },
+          ],
         },
         { id: 'dup', label: t('cards.duplicate'), icon: 'copy-plus', onSelect: () => void duplicate(card) },
         {
@@ -544,6 +549,7 @@ export function CardGrid({
           renderRows(visible)
         )}
       </div>
+      <MoveDialog open={moveId !== null} onOpenChange={(o) => !o && setMoveId(null)} fromBoxId={box.id} fromTabId={tab.id} cardIds={moveId ? [moveId] : []} />
     </div>
   );
 }
