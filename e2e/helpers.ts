@@ -47,3 +47,13 @@ export function collectConsoleErrors(page: Page): string[] {
 export async function blurInputs(page: Page): Promise<void> {
   await page.locator('body').click({ position: { x: 700, y: 600 } });
 }
+
+/**
+ * Accepts the highlighted CodeMirror completion. The editor ignores Enter for 75 ms after the list opens or
+ * changes (`interactionDelay`, a guard against accidental acceptance); scripted keys can land inside that window
+ * on a slow runner, which a person never does.
+ */
+export async function acceptCompletion(page: Page): Promise<void> {
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+}

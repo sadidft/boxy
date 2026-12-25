@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { cards, collectConsoleErrors, editorBody, editorText, onboardWithPacks, railBox } from './helpers';
+import {
+  acceptCompletion,
+  cards,
+  collectConsoleErrors,
+  editorBody,
+  editorText,
+  onboardWithPacks,
+  railBox,
+} from './helpers';
 
 /** The Card text editor: variable colours, completion, lint hints with fixes, toolbar and the simple-editor switch. */
 test.describe('editor', () => {
@@ -29,7 +37,7 @@ test.describe('editor', () => {
     await expect(popup.locator('li', { hasText: /^date/ }).first()).toContainText('built-in');
     await page.keyboard.type('na');
     await expect(popup.locator('li')).toHaveCount(1);
-    await page.keyboard.press('Enter');
+    await acceptCompletion(page);
     await expect(editor).toHaveText('Hi {{name}}');
     // The cursor is after the closing braces, so typing continues outside the variable.
     await page.keyboard.type(', {{d');
