@@ -223,6 +223,8 @@ export interface Settings {
   lastExportAt?: number;
   /** "Later" on the backup reminder; it stays quiet for a week. */
   backupReminderSnoozedAt?: number;
+  /** Key of the newest changelog entry this device has been told about (see src/content/changelog.ts). */
+  seenChangelog?: string;
 }
 
 export const defaultSettings: Settings = {

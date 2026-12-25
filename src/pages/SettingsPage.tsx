@@ -5,7 +5,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useSettings } from '@/app/settings-store';
 import { usePwa, storageEstimate } from '@/app/pwa';
 import { downloadSnapshot, exportAll, exportBox, exportCsv, exportMarkdownZip, listSnapshots, snapshotNow } from '@/app/backup';
-import { toast } from '@/app/ui-store';
+import { toast, useUI } from '@/app/ui-store';
 import { getDB } from '@/data/db';
 import { revisionStats } from '@/data/repo/revisions';
 import { useBoxes, useCounts } from '@/hooks/data';
@@ -462,6 +462,7 @@ function About() {
   const installEvent = usePwa((s) => s.installEvent);
   const install = usePwa((s) => s.install);
   const applyUpdate = usePwa((s) => s.applyUpdate);
+  const setWhatsNewOpen = useUI((s) => s.setWhatsNewOpen);
   const [checking, setChecking] = useState(false);
   const checkUpdate = async () => {
     setChecking(true);
@@ -501,6 +502,11 @@ function About() {
           <a className="btn btn-sm" href="https://github.com/sadidft/boxy" target="_blank" rel="noopener noreferrer">
             <Icon name="github" size={14} /> GitHub
           </a>
+        </Row>
+        <Row label={t('settings.whatsNew')} hint={t('settings.whatsNewHint')}>
+          <Button size="sm" icon="sparkles" onClick={() => setWhatsNewOpen(true)}>
+            {t('common.open')}
+          </Button>
         </Row>
         <Row label={t('settings.rerunOnboarding')}>
           <Button size="sm" onClick={() => void update({ onboardingDone: false }).then(() => navigate({ to: '/onboarding' }))}>

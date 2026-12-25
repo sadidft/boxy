@@ -7,6 +7,7 @@ import { initI18n, detectLocale } from '@/i18n';
 import { useSettings } from '@/app/settings-store';
 import { initPwaListeners, usePwa } from '@/app/pwa';
 import { maybeDailySnapshot, maybeRemindBackup } from '@/app/backup';
+import { maybeAnnounceWhatsNew } from '@/app/whats-new';
 import { installErrorReporting } from '@/app/errors';
 import { LastResort } from '@/components/shell/LastResort';
 import { purgeExpired } from '@/data/repo/trash';
@@ -36,6 +37,7 @@ async function boot(): Promise<void> {
     void purgeExpired();
     void maybeDailySnapshot();
     void maybeRemindBackup();
+    void maybeAnnounceWhatsNew();
   }, 4000);
 
   window.addEventListener('pagehide', () => void flushProjections());

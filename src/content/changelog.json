@@ -1,0 +1,132 @@
+[
+  {
+    "key": "2026-09-markdown-csv",
+    "date": "2026-09",
+    "en": {
+      "title": "Markdown and CSV, in and out",
+      "items": [
+        "Export everything or one Box as a zip of Markdown files (one per Card, with front matter) or as CSV, next to the JSON backup.",
+        "Import a zip of Markdown files, single Markdown files, or CSV and TSV. Boxes and Tabs are matched by name and Cards by id, so nothing is duplicated.",
+        "Pick where an import lands: the Boxes and Tabs named in the file, or one existing Box."
+      ]
+    },
+    "id": {
+      "title": "Markdown dan CSV, keluar dan masuk",
+      "items": [
+        "Ekspor semuanya atau satu Box sebagai zip berisi file Markdown (satu per Card, dengan front matter) atau sebagai CSV, di samping cadangan JSON.",
+        "Impor zip berisi file Markdown, file Markdown tunggal, atau CSV dan TSV. Box dan Tab dicocokkan berdasarkan nama dan Card berdasarkan id, jadi tidak ada yang terduplikasi.",
+        "Pilih tujuan impor: Box dan Tab sesuai nama di file, atau satu Box yang sudah ada."
+      ]
+    }
+  },
+  {
+    "key": "2026-09-search-operators",
+    "date": "2026-09",
+    "en": {
+      "title": "Search by date, and inside the Trash",
+      "items": [
+        "before: and after: narrow a search to Cards last edited before or after a year, month or day.",
+        "in:trash searches the Cards in the Trash and restores them from the results.",
+        "The Search page now says when a query has a mistake instead of quietly showing fewer results."
+      ]
+    },
+    "id": {
+      "title": "Cari berdasarkan tanggal, dan di dalam Trash",
+      "items": [
+        "before: dan after: mempersempit pencarian ke Card yang terakhir disunting sebelum atau sesudah tahun, bulan, atau hari tertentu.",
+        "in:trash mencari Card di Trash dan memulihkannya langsung dari hasil.",
+        "Halaman Search kini memberi tahu bila query keliru, bukan diam-diam menampilkan hasil yang lebih sedikit."
+      ]
+    }
+  },
+  {
+    "key": "2026-09-tags-capture",
+    "date": "2026-09",
+    "en": {
+      "title": "Tags you can manage, and capture from anywhere",
+      "items": [
+        "Settings > Tags lists every tag with its count. Rename, merge or remove a tag across all Boxes; Smart Tab queries follow, and every change can be undone.",
+        "Type # in the palette to jump to a tag.",
+        "Quick capture (Ctrl or Cmd + Shift + N) saves a Card into any Box and Tab without leaving the screen you are on.",
+        "The palette gained commands with a > prefix: snapshot, export this Box, archive this Box, switch theme or language, jump to a Tab.",
+        "Search is noticeably faster on large collections."
+      ]
+    },
+    "id": {
+      "title": "Tag yang bisa dikelola, dan tangkap dari mana saja",
+      "items": [
+        "Settings > Tags menampilkan semua tag beserta jumlahnya. Ganti nama, gabungkan, atau hapus tag di semua Box; query Smart Tab ikut berubah, dan setiap perubahan bisa dibatalkan.",
+        "Ketik # di palette untuk melompat ke sebuah tag.",
+        "Quick capture (Ctrl atau Cmd + Shift + N) menyimpan Card ke Box dan Tab mana pun tanpa meninggalkan layar yang sedang dibuka.",
+        "Palette punya perintah dengan awalan >: snapshot, ekspor Box ini, arsipkan Box ini, ganti tema atau bahasa, lompat ke Tab.",
+        "Pencarian terasa lebih cepat pada koleksi besar."
+      ]
+    }
+  },
+  {
+    "key": "2026-09-safety",
+    "date": "2026-09",
+    "en": {
+      "title": "A safety net around your data",
+      "items": [
+        "If the interface ever breaks, a last-resort screen still lets you download everything.",
+        "A reminder appears after 30 days without an export, once you have more than a few Cards. Snooze it for a week.",
+        "Archive a Box to take it out of the rail and the shortcuts while it stays searchable and intact.",
+        "The Card editor highlights {{variables}}, completes their names and filters, and points out mistakes before you copy."
+      ]
+    },
+    "id": {
+      "title": "Jaring pengaman untuk datamu",
+      "items": [
+        "Bila antarmuka rusak, layar darurat tetap memungkinkanmu mengunduh semuanya.",
+        "Pengingat muncul setelah 30 hari tanpa ekspor, begitu Card-mu lebih dari beberapa. Tunda selama seminggu.",
+        "Arsipkan Box untuk menyingkirkannya dari rail dan pintasan, sementara isinya tetap bisa dicari dan utuh.",
+        "Editor Card menyorot {{variabel}}, melengkapi nama dan filternya, dan menunjukkan kesalahan sebelum kamu menyalin."
+      ]
+    }
+  },
+  {
+    "key": "2026-09-organise",
+    "date": "2026-09",
+    "en": {
+      "title": "Organise: select many, drag, history, Smart Tabs",
+      "items": [
+        "Select several Cards (click with Ctrl or Cmd, Shift for a range) and move, tag, pin, export or delete them together.",
+        "Drag Cards, Tabs and Boxes into the order you want, with the mouse, a finger or the keyboard.",
+        "Every Card keeps a version history with a word-level diff and one-click restore.",
+        "Smart Tabs are saved searches that live next to your Tabs, with the same query language as search."
+      ]
+    },
+    "id": {
+      "title": "Menata: pilih banyak, seret, riwayat, Smart Tab",
+      "items": [
+        "Pilih beberapa Card (klik dengan Ctrl atau Cmd, Shift untuk rentang) lalu pindahkan, beri tag, sematkan, ekspor, atau hapus sekaligus.",
+        "Seret Card, Tab, dan Box ke urutan yang kamu mau, dengan mouse, jari, atau keyboard.",
+        "Setiap Card menyimpan riwayat versi dengan perbedaan per kata dan pemulihan sekali klik.",
+        "Smart Tab adalah pencarian tersimpan yang berdiri di samping Tab biasa, dengan bahasa query yang sama seperti pencarian."
+      ]
+    }
+  },
+  {
+    "key": "2026-09-rebuilt",
+    "date": "2026-09",
+    "en": {
+      "title": "Boxy, rebuilt as an offline-first app",
+      "items": [
+        "Everything lives on your device and works without a connection. Install it as an app from the About page.",
+        "Move your data from the previous Boxy in one step, or import its backup file.",
+        "Templates with {{variables}}, filters, dates, counters and global values; Table Cards with formulas.",
+        "English and Indonesian, light, dark and high-contrast themes, keyboard shortcuts for everything."
+      ]
+    },
+    "id": {
+      "title": "Boxy, dibangun ulang sebagai aplikasi offline dulu",
+      "items": [
+        "Semuanya tersimpan di perangkatmu dan bekerja tanpa koneksi. Pasang sebagai aplikasi dari halaman About.",
+        "Pindahkan datamu dari Boxy sebelumnya dalam satu langkah, atau impor file cadangannya.",
+        "Template dengan {{variabel}}, filter, tanggal, counter, dan nilai global; Table Card dengan formula.",
+        "Bahasa Inggris dan Indonesia, tema terang, gelap, dan kontras tinggi, pintasan keyboard untuk semuanya."
+      ]
+    }
+  }
+]

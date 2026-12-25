@@ -12,6 +12,7 @@ import { ShellContext, useShell, type ShellActions } from '@/app/shell-context';
 import { copyCardById, copyCard, setBoxArchived } from '@/app/actions';
 import { exportAll } from '@/app/backup';
 import { QuickCapture } from '@/components/dialogs/QuickCapture';
+import { WhatsNewDialog } from '@/components/dialogs/WhatsNew';
 import { getDB } from '@/data/db';
 import { Rail } from '@/components/shell/Rail';
 import { BoxDialog } from '@/components/dialogs/BoxDialog';
@@ -122,6 +123,7 @@ export function AppShell() {
       { id: 'import', label: t('palette.cmdImport'), icon: 'arrow-down-to-line', run: () => void navigate({ to: '/import' }) },
       { id: 'export', label: t('palette.cmdExport'), icon: 'download', run: () => void exportAll() },
       { id: 'shortcuts', label: t('palette.cmdShortcuts'), icon: 'keyboard', shortcut: '?', run: () => setShortcutsOpen(true) },
+      { id: 'whats-new', label: t('palette.cmdWhatsNew'), icon: 'sparkles', run: () => useUI.getState().setWhatsNewOpen(true) },
       { id: 'snapshot', label: t('palette.cmdSnapshot'), icon: 'camera', keywords: 'backup snapshot', run: () => void import('@/app/backup').then((m) => m.snapshotNow()).then(() => toast(t('storage.snapshotSaved'), { kind: 'success' })) },
     ];
     if (currentBox) {
@@ -275,6 +277,7 @@ export function AppShell() {
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} title={t('shell.shortcutsHelp')} width="lg">
         <ShortcutList />
       </Dialog>
+      <WhatsNewDialog />
       <UpdateBanner />
       <Toaster />
     </ShellContext.Provider>

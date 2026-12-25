@@ -381,7 +381,9 @@
     "offlineReady": "Works offline",
     "domain": "boxy.sadid.my.id",
     "backToApp": "Back to Boxy",
-    "tags": "Tags"
+    "tags": "Tags",
+    "whatsNew": "What's new",
+    "whatsNewHint": "What changed in recent builds."
   },
   "storage": {
     "modeTitle": "Where your data lives",
@@ -601,7 +603,8 @@
     "cmdUnarchiveBox": "Bring back this Box",
     "cmdGoTab": "Go to Tab",
     "current": "current",
-    "manageTags": "Manage tags: rename, merge, remove"
+    "manageTags": "Manage tags: rename, merge, remove",
+    "cmdWhatsNew": "What's new"
   },
   "errors": {
     "notFound": "Not found",
@@ -678,7 +681,9 @@
     "later": "Later",
     "offlineReady": "Boxy is ready to work offline.",
     "offline": "Offline. Everything still works.",
-    "online": "Back online."
+    "online": "Back online.",
+    "updated": "Boxy was updated.",
+    "seeWhatsNew": "See what's new"
   },
   "formula": {
     "guide": "Formula guide",
@@ -799,5 +804,9 @@
     "removeDesc_one": "The tag comes off {{count}} Card and out of Smart Tab queries. The Card itself stays.",
     "removeDesc_other": "The tag comes off {{count}} Cards and out of Smart Tab queries. The Cards themselves stay.",
     "removeUndo": "Undo on the toast puts it back exactly."
+  },
+  "changelog": {
+    "title": "What's new in Boxy",
+    "desc": "Newest first. The build id on the About page tells you which build you are on."
   }
 }

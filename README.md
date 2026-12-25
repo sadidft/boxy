@@ -48,11 +48,12 @@ Other scripts:
 | `npm run build` | Regenerates brand assets, typechecks, builds to `dist/` with the service worker |
 | `npm run preview` | Serves `dist/` on port 4173 |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint (with the Boxy guardrail plugin) and the copy linter |
+| `npm run lint` | ESLint (with the Boxy guardrail plugin), the copy linter, and a check that `CHANGELOG.md` matches `src/content/changelog.json` |
 | `npm test` | Vitest unit and integration tests (engines, repositories, legacy import, regressions) |
 | `npm run e2e` | Builds with a second local origin allowed for handoff, then runs Playwright (desktop, mobile, two-origin handoff) |
 | `npm run check` | typecheck, lint, test, build |
 | `npm run brand` | Tokens from `brand/tokens.json`, logo recolour with geometry verification, PWA icons |
+| `node scripts/changelog.mjs` | Renders `CHANGELOG.md` from `src/content/changelog.json`, the same entries the app shows under About > What's new |
 
 The first Playwright run needs `npx playwright install chromium`.
 

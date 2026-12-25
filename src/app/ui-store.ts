@@ -29,6 +29,7 @@ interface UIState {
   paletteOpen: boolean;
   paletteInitial: string;
   shortcutsOpen: boolean;
+  whatsNewOpen: boolean;
   railCollapsed: boolean;
   online: boolean;
   toasts: Toast[];
@@ -43,6 +44,7 @@ interface UIState {
   openPalette: (initial?: string) => void;
   closePalette: () => void;
   setShortcutsOpen: (open: boolean) => void;
+  setWhatsNewOpen: (open: boolean) => void;
   toggleRail: () => void;
   setOnline: (online: boolean) => void;
   toast: (t: Omit<Toast, 'id'>) => number;
@@ -71,6 +73,7 @@ export const useUI = create<UIState>((set, get) => ({
   paletteOpen: false,
   paletteInitial: '',
   shortcutsOpen: false,
+  whatsNewOpen: false,
   railCollapsed: false,
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   toasts: [],
@@ -99,6 +102,7 @@ export const useUI = create<UIState>((set, get) => ({
   openPalette: (initial = '') => set({ paletteOpen: true, paletteInitial: initial }),
   closePalette: () => set({ paletteOpen: false }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+  setWhatsNewOpen: (whatsNewOpen) => set({ whatsNewOpen }),
   toggleRail: () => set({ railCollapsed: !get().railCollapsed }),
   setOnline: (online) => set({ online }),
   toast: (t) => {

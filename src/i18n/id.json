@@ -375,7 +375,9 @@
     "offlineReady": "Bisa dipakai offline",
     "domain": "boxy.sadid.my.id",
     "backToApp": "Kembali ke Boxy",
-    "tags": "Tag"
+    "tags": "Tag",
+    "whatsNew": "Yang baru",
+    "whatsNewHint": "Apa yang berubah di build terbaru."
   },
   "storage": {
     "modeTitle": "Tempat data disimpan",
@@ -588,7 +590,8 @@
     "cmdUnarchiveBox": "Kembalikan Box ini",
     "cmdGoTab": "Ke Tab",
     "current": "aktif",
-    "manageTags": "Kelola tag: ubah nama, gabungkan, hapus"
+    "manageTags": "Kelola tag: ubah nama, gabungkan, hapus",
+    "cmdWhatsNew": "Yang baru"
   },
   "errors": {
     "notFound": "Tidak ditemukan",
@@ -665,7 +668,9 @@
     "later": "Nanti",
     "offlineReady": "Boxy siap dipakai offline.",
     "offline": "Offline. Semua tetap berfungsi.",
-    "online": "Kembali online."
+    "online": "Kembali online.",
+    "updated": "Boxy sudah diperbarui.",
+    "seeWhatsNew": "Lihat yang baru"
   },
   "formula": {
     "guide": "Panduan formula",
@@ -772,5 +777,9 @@
     "removeTitle": "Hapus #{{tag}}?",
     "removeDesc_other": "Tag dilepas dari {{count}} Card dan dari query Smart Tab. Card-nya sendiri tetap ada.",
     "removeUndo": "Undo di toast mengembalikannya persis seperti semula."
+  },
+  "changelog": {
+    "title": "Yang baru di Boxy",
+    "desc": "Terbaru di atas. Build id di halaman About menunjukkan build yang sedang kamu pakai."
   }
 }

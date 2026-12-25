@@ -177,6 +177,50 @@ test.describe('core flows', () => {
     await page.keyboard.press('Escape');
   });
 
+  test("What's new opens from About and is announced once after an update", async ({ page }) => {
+    await page.goto('/settings/about');
+    await page.locator('.settings-row', { hasText: "What's new" }).getByRole('button', { name: 'Open' }).click();
+    const dialog = page.getByRole('dialog', { name: "What's new in Boxy" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { level: 3 }).first()).toHaveText(/Markdown and CSV/);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+
+    // A device that last saw an older entry gets one notice with a way in; the next start stays quiet.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const req = indexedDB.open('boxy');
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction('settings', 'readwrite');
+            const store = tx.objectStore('settings');
+            const get = store.get('settings');
+            get.onsuccess = () => {
+              const row = get.result as { key: string; value: Record<string, unknown>; updatedAt: number };
+              row.value.seenChangelog = '2026-09-rebuilt';
+              store.put(row);
+            };
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
+          };
+        }),
+    );
+    await page.goto('/settings/about');
+    const notice = page.getByRole('status').filter({ hasText: 'Boxy was updated.' });
+    await expect(notice).toBeVisible({ timeout: 10_000 });
+    await notice.getByRole('button', { name: "See what's new" }).click();
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.goto('/settings/about');
+    await page.waitForTimeout(5000);
+    await expect(page.getByRole('status').filter({ hasText: 'Boxy was updated.' })).toHaveCount(0);
+  });
+
   test('Indonesian locale renders without raw keys', async ({ page }) => {
     await page.goto('/settings/appearance');
     await page.locator('[role=group][aria-label="Language"] button', { hasText: 'Bahasa Indonesia' }).click();

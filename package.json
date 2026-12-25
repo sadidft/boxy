@@ -13,7 +13,7 @@
     "build": "npm run brand && tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint . && npm run lint:copy",
+    "lint": "eslint . && npm run lint:copy && node scripts/changelog.mjs --check",
     "lint:copy": "node scripts/lint-copy.mjs",
     "brand": "node scripts/brand/gen-tokens.mjs && node scripts/brand/recolor-logo.mjs && node scripts/brand/verify-logo.mjs && node scripts/brand/gen-icons.mjs",
     "brand:verify": "node scripts/brand/verify-logo.mjs",
