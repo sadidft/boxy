@@ -16,7 +16,7 @@ import { TableEditor } from './TableEditor';
 import { HistoryPanel } from './HistoryPanel';
 import type { CodeEditorHandle } from './CodeEditor';
 import type { TemplateContext } from './cm/template';
-import { lintFixLabel, lintMessage } from './lintText';
+import { lintFixLabel, lintMessage, type Translate } from './lintText';
 
 const AUTOSAVE_MS = 500;
 
@@ -61,6 +61,8 @@ const BUILTIN_SNIPPETS: { key: string; snippet: string }[] = [
 
 export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEditorProps) {
   const { t } = useTranslation();
+  // The linter takes a plain (key, options) => string; i18next's TFunction overloads do not narrow to that.
+  const tr = useCallback<Translate>((key, opts) => t(key, opts ?? {}), [t]);
   const fmt = useFormat();
   const [draft, setDraft] = useState<Draft>(() => draftOf(card));
   const [mode, setMode] = useState<'write' | 'preview' | 'history'>('write');
@@ -101,11 +103,11 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
       knownVars: knownVarsKey ? knownVarsKey.split('\n') : [],
       globals: globalsKey ? globalsKey.split('\n') : [],
       counters: countersKey ? countersKey.split('\n') : [],
-      message: (d) => lintMessage(t, d),
-      fixLabel: (d) => lintFixLabel(t, d),
+      message: (d) => lintMessage(tr, d),
+      fixLabel: (d) => lintFixLabel(tr, d),
       detail: (kind) => t(`editor.complete${kind[0]!.toUpperCase()}${kind.slice(1)}`),
     }),
-    [knownVarsKey, globalsKey, countersKey, t],
+    [knownVarsKey, globalsKey, countersKey, t, tr],
   );
 
   // Reset when a different card opens.

@@ -79,7 +79,7 @@ export function HandoffPage() {
   const text = latest ? (latest.primary ?? latest.backup ?? undefined) : undefined;
 
   return (
-    <div className="flex h-full flex-col">
+    <main className="flex h-full flex-col">
       <PageHeader icon="arrow-down-to-line" title={t('import.handoffTitle')} />
       <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
         <div className="mx-auto max-w-2xl space-y-4">
@@ -126,6 +126,6 @@ export function HandoffPage() {
           ) : null}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

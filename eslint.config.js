@@ -5,7 +5,7 @@ import globals from 'globals';
 import boxy from './tools/eslint-plugin-boxy/index.js';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'dev-dist', 'coverage', 'playwright-report', 'src/styles/tokens.ts', 'src/test/oracle/**'] },
+  { ignores: ['dist', 'node_modules', 'dev-dist', 'coverage', 'reports', 'playwright-report', 'src/styles/tokens.ts', 'src/test/oracle/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -35,7 +35,7 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': 'off' },
   },
   {
-    files: ['scripts/**/*.mjs', 'tools/**/*.js', '*.config.{js,ts,mjs}', 'e2e/**/*.{ts,mjs}'],
+    files: ['scripts/**/*.mjs', 'tools/**/*.js', '*.config.{js,ts,mjs}', 'lighthouserc.cjs', 'e2e/**/*.{ts,mjs}'],
     languageOptions: { globals: { ...globals.node } },
   },
   {

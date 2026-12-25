@@ -93,7 +93,7 @@ export function QueryField({
               key={n}
               className={i.level === 'error' ? 'text-danger' : i.level === 'warning' ? 'text-accent2' : 'text-muted'}
             >
-              <code className="var">{i.token}</code> {issueText(t, i)}
+              <code className="var">{i.token}</code> {issueText((k, o) => t(k, o ?? {}), i)}
             </li>
           ))
         )}

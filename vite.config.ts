@@ -35,10 +35,15 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          react: ['react', 'react-dom', 'react/jsx-runtime'],
-          data: ['yjs', 'y-indexeddb', 'dexie', 'dexie-react-hooks'],
-          markdown: ['markdown-it', 'dompurify'],
+        // Vendor chunks that change only when a dependency is upgraded, so an app update downloads the app and
+        // not React again. Matched by package directory: the object form of manualChunks only pins the listed
+        // entry files, which left react-dom/client inside the app chunk.
+        manualChunks(id) {
+          if (!id.includes('/node_modules/')) return undefined;
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          if (/\/node_modules\/(yjs|y-indexeddb|lib0|dexie|dexie-react-hooks)\//.test(id)) return 'data';
+          if (/\/node_modules\/(markdown-it|dompurify|mdurl|uc\.micro|linkify-it|entities|punycode\.js)\//.test(id)) return 'markdown';
+          return undefined;
         },
         // Icons loaded on demand (lucide-react/dynamic) are about 1,500 tiny chunks. They live in their own
         // directory so the service worker can leave them out of the precache and cache them on first use instead.

@@ -17,3 +17,4 @@ Format: Context, Decision, Alternatives considered, Consequences.
 | [0010](0010-durable-writes.md) | Repository writes resolve only after IndexedDB has committed | Accepted |
 | [0011](0011-card-editor.md) | CodeMirror 6 for Card text, with a pure linter for the template language | Accepted |
 | [0012](0012-safety-net.md) | A safety net: top-level error boundary with emergency export, visible stray errors, backup reminder, Archive Box | Accepted |
+| [0013](0013-quality-gates.md) | Quality gates in CI that measure the shipped build: coverage thresholds, dependency audit policy, Lighthouse budgets | Accepted |

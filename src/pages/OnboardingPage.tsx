@@ -54,7 +54,7 @@ export function OnboardingPage() {
   const steps = [t('onboarding.stepLanguage'), t('onboarding.stepData'), t('onboarding.stepTour')];
 
   return (
-    <div className="grain flex min-h-dvh flex-col items-center overflow-y-auto bg-bg px-4 py-8 safe-top safe-bottom">
+    <main className="grain flex min-h-dvh flex-col items-center overflow-y-auto bg-bg px-4 py-8 safe-top safe-bottom">
       <div className="w-full max-w-2xl fade-in">
         <div className="mb-6 flex items-center gap-3">
           <img src="/logo.svg" alt="" width="40" height="52" />
@@ -205,6 +205,6 @@ export function OnboardingPage() {
           </div>
         ) : null}
       </div>
-    </div>
+    </main>
   );
 }
