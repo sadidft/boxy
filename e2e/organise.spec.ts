@@ -174,6 +174,8 @@ test.describe('organise', () => {
 
   test('tabs and boxes reorder by dragging; a click after the drop does not navigate', async ({ page }) => {
     await railBox(page, 'Shell and Git').click();
+    // The Box route redirects to its first Tab; read the URL only once that second navigation is done.
+    await page.waitForURL(/\/t\//);
     const tabs = page.locator('[role=tablist] a[href*="/t/"]');
     await expect(tabs).toHaveText([/Git/, /Shell/]);
     const url = page.url();

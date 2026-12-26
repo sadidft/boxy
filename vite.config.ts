@@ -3,10 +3,27 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// `vite preview` answers with the production headers from vercel.json, so Playwright and Lighthouse run under the real
+// Content Security Policy and a blocked script or fetch shows up as a console error before it reaches users. The two
+// framing headers are left out: dev tooling embeds the preview, and framing is a hosting concern already covered there.
+function productionHeaders(): Record<string, string> {
+  const vercel = JSON.parse(readFileSync(path.join(__dirname, 'vercel.json'), 'utf8')) as {
+    headers: { source: string; headers: { key: string; value: string }[] }[];
+  };
+  const all = vercel.headers.find((h) => h.source === '/(.*)')?.headers ?? [];
+  const out: Record<string, string> = {};
+  for (const { key, value } of all) {
+    if (key === 'X-Frame-Options') continue;
+    out[key] = key === 'Content-Security-Policy' ? value.replace(/;\s*frame-ancestors[^;]*/, '') : value;
+  }
+  return out;
+}
 
 // Calendar build id (guardrail G8: no product version is ever shown). YYYY.MM.<day><hour> keeps ids unique per build.
 const now = new Date();
@@ -29,7 +46,7 @@ export default defineConfig({
   },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   server: { host: '0.0.0.0', port: 5173, strictPort: false, allowedHosts: true },
-  preview: { host: '0.0.0.0', port: 4173, allowedHosts: true },
+  preview: { host: '0.0.0.0', port: 4173, allowedHosts: true, headers: productionHeaders() },
   build: {
     target: 'es2022',
     sourcemap: false,
