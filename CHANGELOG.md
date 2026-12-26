@@ -4,6 +4,12 @@ What changed in Boxy, newest first. Generated from `src/content/changelog.json` 
 the same entries appear under Settings > About > What's new. Builds are identified by the calendar build id on
 the About page, not by a version number.
 
+## A warning for iPhone and iPad
+
+September 2026 (`2026-09-ios-storage`)
+
+- Browsers on iOS remove the data of a site that was not opened for 7 days unless it is on the Home Screen. Boxy now says so once, and Settings > Storage keeps the advice while it applies.
+
 ## Six more template filters
 
 September 2026 (`2026-09-template-filters`)

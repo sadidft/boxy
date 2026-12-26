@@ -18,6 +18,7 @@ import { Button, Dialog, Field, Switch } from '@/components/ui/primitives';
 import { PageHeader } from '@/components/shell/PageHeader';
 import { ImportPanel } from '@/components/import/ImportPanel';
 import { destroyAllData } from '@/app/reset';
+import { iosStorageAtRisk } from '@/app/platform';
 import { ShortcutList } from '@/components/shell/ShortcutList';
 import { SETTINGS_SECTIONS, type SettingsSection } from '@/pages/settings-sections';
 import { TagsSection } from '@/pages/settings/TagsSection';
@@ -198,6 +199,16 @@ function Storage() {
           ))}
         </div>
       </section>
+      {iosStorageAtRisk() ? (
+        <div role="note" className="mb-6 flex gap-3 rounded-card border border-line bg-accent-soft/30 p-3">
+          <Icon name="smartphone" size={18} className="mt-0.5 shrink-0 text-accent" />
+          <div className="min-w-0 text-[0.9em]">
+            <div className="font-semibold">{t('storage.iosTitle')}</div>
+            <p className="mt-1 text-muted">{t('storage.iosBody')}</p>
+            <p className="mt-1 text-dim">{t('storage.iosSteps')}</p>
+          </div>
+        </div>
+      ) : null}
       <Section title={t('storage.meterTitle')}>
         <Row label={estimate ? t('storage.meterUsage', { used: fmt.bytes(estimate.usage), quota: fmt.bytes(estimate.quota) }) : t('storage.meterUnknown')} hint={persisted ? t('storage.persisted') : t('storage.notPersisted')}>
           {persisted ? <Icon name="shield-check" size={18} className="text-accent" /> : <Button size="sm" onClick={() => void requestPersist()}>{t('settings.persistAsk')}</Button>}

@@ -1,5 +1,21 @@
 [
   {
+    "key": "2026-09-ios-storage",
+    "date": "2026-09",
+    "en": {
+      "title": "A warning for iPhone and iPad",
+      "items": [
+        "Browsers on iOS remove the data of a site that was not opened for 7 days unless it is on the Home Screen. Boxy now says so once, and Settings > Storage keeps the advice while it applies."
+      ]
+    },
+    "id": {
+      "title": "Peringatan untuk iPhone dan iPad",
+      "items": [
+        "Browser di iOS menghapus data situs yang tidak dibuka 7 hari kecuali ada di Layar Utama. Boxy kini memberi tahu sekali, dan Pengaturan > Penyimpanan tetap menampilkan sarannya selama masih berlaku."
+      ]
+    }
+  },
+  {
     "key": "2026-09-template-filters",
     "date": "2026-09",
     "en": {

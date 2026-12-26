@@ -225,6 +225,8 @@ export interface Settings {
   backupReminderSnoozedAt?: number;
   /** Key of the newest changelog entry this device has been told about (see src/content/changelog.ts). */
   seenChangelog?: string;
+  /** When the one-time notice about iOS removing the storage of unused sites was shown on this device. */
+  iosNoticeAt?: number;
 }
 
 export const defaultSettings: Settings = {

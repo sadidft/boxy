@@ -98,7 +98,7 @@
             <li>Open <a href="https://boxy.sadid.my.id/">boxy.sadid.my.id</a>. The welcome screens let you pick <strong>Starter Packs</strong> (email replies, shell and git commands, a meeting template with an hours table, and a few more) or start empty.</li>
             <li>Press <kbd>Ctrl</kbd>+<kbd>N</kbd> (<kbd>Cmd</kbd> on a Mac) for a new Card, type the text, close the editor. It is saved as you type.</li>
             <li>Press <kbd>C</kbd> on a focused Card, or its <strong>Copy</strong> button, and paste anywhere.</li>
-            <li>Install it as an app from <strong>Settings &gt; About</strong> (or the browser's own menu) to get a window of its own, an icon and offline start.</li>
+            <li>Install it as an app from <strong>Settings &gt; About</strong> (or the browser's own menu) to get a window of its own, an icon and offline start. On iPhone and iPad this also keeps your data (see <a href="#privacy">Privacy</a>).</li>
           </ol>
           <p>Coming from the previous Boxy at <code>sadidft.github.io/boxy</code>? <a href="../">That page</a> moves your data across in one step, or you can import its backup file under <strong>Settings &gt; Import &amp; Export</strong>.</p>
         </section>
@@ -278,6 +278,7 @@ Ticket {{counter:ticket}} / {{global:signature}}</code></pre>
             <li><strong>No account, no server, no telemetry.</strong> Boxy is a static site; after the first load it runs from your device. There is no analytics code and nothing is sent anywhere.</li>
             <li><strong>Where the data is.</strong> In the browser's storage (IndexedDB) for <code>boxy.sadid.my.id</code>, on this device, in this browser profile. Another browser or device starts empty until you import an export there.</li>
             <li><strong>What clears it.</strong> Clearing site data for the address, some "privacy" cleaners, or uninstalling the browser. Boxy asks the browser for persistent storage so it is not evicted under storage pressure; the Storage page shows whether that was granted.</li>
+            <li><strong>iPhone and iPad.</strong> Every browser there uses WebKit, which removes the data of a site that was not opened for 7 days, unless the site is on the Home Screen. Add Boxy to the Home Screen (Safari: Share, then Add to Home Screen); Boxy reminds you once, and Settings &gt; Storage repeats it. Keep an export file as well.</li>
             <li><strong>Sync.</strong> Not yet. Moving data between devices is export and import today. Syncing between nearby devices and through a server you run yourself are planned; both will be opt-in and documented here when they ship.</li>
             <li><strong>Clipboard.</strong> Reading the clipboard (the <code>clipboard</code> variable, paste to create) happens only when you trigger it, and the browser asks first.</li>
           </ul>
