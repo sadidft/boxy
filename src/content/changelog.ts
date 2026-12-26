@@ -37,8 +37,11 @@ export function formatChangelogDate(date: string, locale: string): string {
 export function whatsNewDecision(
   seenKey: string | undefined,
   latestKey: string = latestChangelogKey,
+  existingDevice = false,
 ): 'record' | 'announce' | 'nothing' {
   if (!latestKey) return 'nothing';
-  if (!seenKey) return 'record';
+  // No record yet: a fresh device only records the current entry, but a device that already had data came
+  // from a build older than the changelog itself, and that update deserves the notice.
+  if (!seenKey) return existingDevice ? 'announce' : 'record';
   return seenKey === latestKey ? 'nothing' : 'announce';
 }

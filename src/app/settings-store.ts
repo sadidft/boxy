@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { loadSettings, saveSettings } from '@/data/repo/settings';
+import { hasStoredSettings, loadSettings, saveSettings } from '@/data/repo/settings';
 import { defaultSettings, type Settings, type ThemeSetting } from '@/data/types';
 import { detectLocale, setLocale, type Locale } from '@/i18n';
 import { themeColors, type ThemeName } from '@/styles/tokens';
@@ -7,6 +7,8 @@ import { themeColors, type ThemeName } from '@/styles/tokens';
 interface SettingsState {
   settings: Settings;
   ready: boolean;
+  /** True when no settings had been stored on this device before this start (first run, not an update). */
+  firstRun: boolean;
   resolvedTheme: ThemeName;
   locale: Locale;
   load: () => Promise<void>;
@@ -67,15 +69,16 @@ function luminance(hex: string): number {
 export const useSettings = create<SettingsState>((set) => ({
   settings: defaultSettings,
   ready: false,
+  firstRun: true,
   resolvedTheme: resolveTheme('system'),
   locale: detectLocale('auto'),
   load: async () => {
-    const settings = await loadSettings();
+    const [settings, stored] = await Promise.all([loadSettings(), hasStoredSettings()]);
     const theme = resolveTheme(settings.theme);
     const locale = detectLocale(settings.locale);
     applyToDocument(settings, theme, locale);
     setLocale(locale);
-    set({ settings, ready: true, resolvedTheme: theme, locale });
+    set({ settings, ready: true, firstRun: !stored, resolvedTheme: theme, locale });
   },
   update: async (patch) => {
     const settings = await saveSettings(patch);

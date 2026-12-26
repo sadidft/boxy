@@ -219,6 +219,34 @@ test.describe('core flows', () => {
     await page.goto('/settings/about');
     await page.waitForTimeout(5000);
     await expect(page.getByRole('status').filter({ hasText: 'Boxy was updated.' })).toHaveCount(0);
+
+    // A device that stored its settings on a build older than the changelog has no record at all; it still
+    // gets the notice, since it is an update, not a first start.
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const req = indexedDB.open('boxy');
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction('settings', 'readwrite');
+            const store = tx.objectStore('settings');
+            const get = store.get('settings');
+            get.onsuccess = () => {
+              const row = get.result as { key: string; value: Record<string, unknown>; updatedAt: number };
+              delete row.value.seenChangelog;
+              store.put(row);
+            };
+            tx.oncomplete = () => {
+              db.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
+          };
+        }),
+    );
+    await page.goto('/settings/about');
+    await expect(notice).toBeVisible({ timeout: 10_000 });
   });
 
   test('Indonesian locale renders without raw keys', async ({ page }) => {

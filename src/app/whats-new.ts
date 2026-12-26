@@ -5,10 +5,12 @@ import { latestChangelogKey, whatsNewDecision } from '@/content/changelog';
 
 /**
  * After an update, one notice with a way to read what changed; it is shown once per entry and the full list
- * stays under Settings > About. New devices only record the current entry.
+ * stays under Settings > About. New devices only record the current entry; a device that already had settings
+ * stored by a build without a changelog is treated as updated.
  */
 export async function maybeAnnounceWhatsNew(): Promise<void> {
-  const decision = whatsNewDecision(useSettings.getState().settings.seenChangelog, latestChangelogKey);
+  const { settings, firstRun } = useSettings.getState();
+  const decision = whatsNewDecision(settings.seenChangelog, latestChangelogKey, !firstRun);
   if (decision === 'nothing') return;
   if (decision === 'announce') {
     toast(i18n.t('pwa.updated'), {

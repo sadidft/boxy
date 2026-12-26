@@ -46,6 +46,12 @@ describe('entriesSince and whatsNewDecision', () => {
     expect(whatsNewDecision('a', '')).toBe('nothing');
   });
 
+  it('announces on a device that stored settings before the changelog existed', () => {
+    expect(whatsNewDecision(undefined, 'b', true)).toBe('announce');
+    expect(whatsNewDecision(undefined, 'b', false)).toBe('record');
+    expect(whatsNewDecision('b', 'b', true)).toBe('nothing');
+  });
+
   it('formats the month in the interface language', () => {
     expect(formatChangelogDate('2026-09', 'en')).toBe('September 2026');
     expect(formatChangelogDate('2026-09', 'id')).toBe('September 2026');

@@ -9,6 +9,11 @@ export async function loadSettings(): Promise<Settings> {
   return { ...defaultSettings, ...stored, autoBackup: { ...defaultSettings.autoBackup, ...(stored.autoBackup ?? {}) } };
 }
 
+/** False until the first save on this device: a device with a row but no `seenChangelog` came from an older build. */
+export async function hasStoredSettings(): Promise<boolean> {
+  return (await getDB().settings.get(KEY)) !== undefined;
+}
+
 export async function saveSettings(patch: Partial<Settings>): Promise<Settings> {
   const db = getDB();
   const current = await loadSettings();
