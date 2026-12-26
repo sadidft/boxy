@@ -63,6 +63,34 @@ describe('template engine', () => {
     expect(r.usedCounters).toEqual(['invoice']);
   });
 
+  it('applies the text filters pad, truncate, slug, urlencode and base64 in the order written', () => {
+    const values = { n: '42', city: 'Café au lait!', long: 'abcdefgh', emoji: 'ab😀cd', q: 'a b&c=d/é' };
+    expect(render('{{n|pad:5}}', { values }).text).toBe('00042');
+    expect(render('{{n|pad:1}}', { values }).text).toBe('42');
+    expect(render('{{city|slug}}', { values }).text).toBe('cafe-au-lait');
+    expect(render('{{long|truncate:3}}', { values }).text).toBe('abc');
+    expect(render('{{long|truncate:20}}', { values }).text).toBe('abcdefgh');
+    expect(render('{{emoji|truncate:3}}', { values }).text).toBe('ab😀');
+    expect(render('{{q|urlencode}}', { values }).text).toBe('a%20b%26c%3Dd%2F%C3%A9');
+    expect(render('{{city|base64}}', { values }).text).toBe('Q2Fmw6kgYXUgbGFpdCE=');
+    expect(render('{{city|upper|slug}}', { values }).text).toBe('cafe-au-lait');
+    expect(render('{{city|truncate:4|upper}}', { values }).text).toBe('CAFÉ');
+    // Filters also apply to builtins, globals and counters.
+    expect(render('{{counter:inv|pad:4}}', { counters: { inv: { value: 6 } } }).text).toBe('0007');
+    expect(render('{{global:sig|slug}}', { globals: { sig: 'Rafif Sadid' } }).text).toBe('rafif-sadid');
+    expect(render('{{weekday|upper|truncate:3}}').text).toBe('SAT');
+  });
+
+  it('treats multiline as a form hint and rejects pad or truncate without a sensible number', () => {
+    const parsed = parseTemplate('{{note|multiline}} {{note}} {{x|pad:0}} {{y|truncate:abc}} {{z|pad:1001}}');
+    expect(parsed.vars.find((v) => v.name === 'note')).toMatchObject({ multiline: true });
+    expect(parsed.vars.map((v) => v.name)).toEqual(['note']);
+    expect(renderTemplate(parsed, base({ values: { note: 'a\nb' } })).text).toBe(
+      'a\nb a\nb {{x|pad:0}} {{y|truncate:abc}} {{z|pad:1001}}',
+    );
+    expect(parseTemplate('{{x|slug:yes}}').vars).toEqual([]);
+  });
+
   it('uses deterministic random, uuid, timestamp and clipboard', () => {
     const r = render('{{random}} {{uuid}} {{timestamp}} [{{clipboard}}]', {
       random: () => 0.5,

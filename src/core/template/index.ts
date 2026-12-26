@@ -6,6 +6,10 @@
  *   expr     := "{{" name { "|" filter } "}}"
  *   name     := builtin | ident | "global:" ident | "counter:" ident | ("date"|"today") ("+"|"-") digits
  *   filter   := "default:" value | "choice:" a,b,c | "fmt:" pattern | upper | lower | title | trim
+ *             | multiline | "pad:" digits | "truncate:" digits | slug | urlencode | base64
+ *
+ * `multiline` only changes the fill form (a text area instead of a one-line field); every other filter
+ * transforms the value, in the order written.
  */
 
 export const BUILTINS = ['date', 'today', 'time', 'now', 'datetime', 'timestamp', 'random', 'uuid', 'weekday', 'month', 'year', 'clipboard'] as const;
@@ -18,7 +22,13 @@ export type Filter =
   | { kind: 'upper' }
   | { kind: 'lower' }
   | { kind: 'title' }
-  | { kind: 'trim' };
+  | { kind: 'trim' }
+  | { kind: 'multiline' }
+  | { kind: 'pad'; width: number }
+  | { kind: 'truncate'; max: number }
+  | { kind: 'slug' }
+  | { kind: 'urlencode' }
+  | { kind: 'base64' };
 
 export type Node =
   | { kind: 'text'; value: string }
@@ -31,6 +41,8 @@ export interface VarSpec {
   name: string;
   defaultValue?: string;
   choices?: string[];
+  /** The fill form shows a text area for this variable (`multiline` filter on any occurrence). */
+  multiline?: boolean;
   /** Position of the first occurrence, used to order form fields. */
   index: number;
 }
@@ -52,7 +64,19 @@ export interface ParsedTemplate {
 
 export const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 export const DATE_TOKEN = /(YYYY|MMMM|MMM|MM|M|DD|D|dddd|ddd|HH|mm|ss)/;
-export const FILTER_NAMES = ['default', 'choice', 'fmt', 'upper', 'lower', 'title', 'trim'] as const;
+export const FILTER_NAMES = ['default', 'choice', 'fmt', 'upper', 'lower', 'title', 'trim', 'multiline', 'pad', 'truncate', 'slug', 'urlencode', 'base64'] as const;
+export type FilterName = (typeof FILTER_NAMES)[number];
+/** Filters written as `name:value`; the rest are bare names. */
+export const FILTERS_WITH_VALUE: readonly FilterName[] = ['default', 'choice', 'fmt', 'pad', 'truncate'];
+const FILTER_NUMBER_MAX = 1000;
+
+/** Parses the value of `pad:` and `truncate:`; null unless it is a whole number from 1 to 1000. */
+export function parseFilterNumber(value: string): number | null {
+  const v = value.trim();
+  if (!/^\d{1,4}$/.test(v)) return null;
+  const n = Number(v);
+  return n >= 1 && n <= FILTER_NUMBER_MAX ? n : null;
+}
 /** Builtins that `fmt:` formats; on every other expression the filter is ignored. */
 export const DATE_BUILTINS: readonly Builtin[] = ['date', 'today', 'time', 'now', 'datetime'];
 
@@ -99,6 +123,7 @@ export function parseTemplate(src: string): ParsedTemplate {
           for (const f of node.filters) {
             if (f.kind === 'default') spec.defaultValue = f.value;
             if (f.kind === 'choice') spec.choices = f.options;
+            if (f.kind === 'multiline') spec.multiline = true;
           }
           vars.set(node.name, spec);
         } else {
@@ -106,6 +131,7 @@ export function parseTemplate(src: string): ParsedTemplate {
           for (const f of node.filters) {
             if (f.kind === 'default' && spec.defaultValue === undefined) spec.defaultValue = f.value;
             if (f.kind === 'choice' && !spec.choices) spec.choices = f.options;
+            if (f.kind === 'multiline') spec.multiline = true;
           }
         }
       } else if (node.kind === 'counter') counters.add(node.name);
@@ -188,9 +214,20 @@ function parseFilters(parts: string[]): Filter[] | null {
       case 'lower':
       case 'title':
       case 'trim':
+      case 'multiline':
+      case 'slug':
+      case 'urlencode':
+      case 'base64':
         if (colon !== -1) return null;
         filters.push({ kind: key });
         break;
+      case 'pad':
+      case 'truncate': {
+        const n = parseFilterNumber(value);
+        if (n === null) return null;
+        filters.push(key === 'pad' ? { kind: 'pad', width: n } : { kind: 'truncate', max: n });
+        break;
+      }
       default:
         // Forward compatibility: an unknown filter made of date tokens is treated as fmt.
         if (colon === -1 && DATE_TOKEN.test(part)) {
@@ -292,8 +329,38 @@ function applyTextFilters(value: string, filters: Filter[]): string {
     else if (f.kind === 'lower') v = v.toLocaleLowerCase();
     else if (f.kind === 'trim') v = v.trim();
     else if (f.kind === 'title') v = v.replace(/(^|\s)(\p{L})/gu, (_m, sp: string, ch: string) => sp + ch.toLocaleUpperCase());
+    else if (f.kind === 'pad') v = v.padStart(f.width, '0');
+    else if (f.kind === 'truncate') v = truncateChars(v, f.max);
+    else if (f.kind === 'slug') v = slugify(v);
+    else if (f.kind === 'urlencode') v = encodeURIComponent(v);
+    else if (f.kind === 'base64') v = base64Utf8(v);
   }
   return v;
+}
+
+/** Cuts after `max` code points, so a surrogate pair (an emoji) is never split in half. */
+function truncateChars(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const chars = Array.from(value);
+  return chars.length <= max ? value : chars.slice(0, max).join('');
+}
+
+/** Lower-case ASCII with single dashes: "Café au lait!" becomes "cafe-au-lait". */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Standard base64 of the UTF-8 bytes, so non-ASCII text round-trips. */
+export function base64Utf8(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
 }
 
 interface Parts {

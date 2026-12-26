@@ -3,8 +3,10 @@ import {
   DATE_BUILTINS,
   DATE_TOKEN,
   FILTER_NAMES,
+  FILTERS_WITH_VALUE,
   IDENT,
   parseExpression,
+  parseFilterNumber,
   splitFilters,
   type Node,
 } from './index';
@@ -35,6 +37,7 @@ export type LintCode =
   | 'unknownFilter'
   | 'filterNeedsValue'
   | 'filterNoValue'
+  | 'filterNeedsNumber'
   | 'emptyChoice'
   | 'defaultNotInChoices'
   | 'fmtNoTokens'
@@ -320,10 +323,34 @@ export function lintTemplate(src: string, ctx: LintContext = {}): LintDiagnostic
           )
             out.push({ from: partFrom, to: partTo, severity: 'info', code: 'fmtNotDate', params: {} });
           break;
+        case 'pad':
+        case 'truncate':
+          if (colon === -1)
+            out.push({
+              from: partFrom,
+              to: partTo,
+              severity: 'error',
+              code: 'filterNeedsValue',
+              params: { filter: key },
+              fix: { from: partTo, to: partTo, insert: ':' },
+            });
+          else if (parseFilterNumber(value) === null)
+            out.push({
+              from: partFrom,
+              to: partTo,
+              severity: 'error',
+              code: 'filterNeedsNumber',
+              params: { filter: key },
+            });
+          break;
         case 'upper':
         case 'lower':
         case 'title':
         case 'trim':
+        case 'multiline':
+        case 'slug':
+        case 'urlencode':
+        case 'base64':
           if (colon !== -1)
             out.push({
               from: partFrom,
@@ -345,7 +372,7 @@ export function lintTemplate(src: string, ctx: LintContext = {}): LintDiagnostic
             break;
           }
           const guess = closest(key, FILTER_NAMES);
-          const needsValue = guess === 'default' || guess === 'choice' || guess === 'fmt';
+          const needsValue = guess !== null && (FILTERS_WITH_VALUE as readonly string[]).includes(guess);
           out.push({
             from: partFrom,
             to: partTo,

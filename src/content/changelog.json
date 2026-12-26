@@ -1,5 +1,25 @@
 [
   {
+    "key": "2026-09-template-filters",
+    "date": "2026-09",
+    "en": {
+      "title": "Six more template filters",
+      "items": [
+        "pad:N, truncate:N, slug, urlencode and base64 transform a value after the name, and chain in the order written: {{title|truncate:60|slug}}.",
+        "multiline asks for a variable in a text area instead of a one-line field.",
+        "The editor completes the new filters and points out a pad or truncate without a whole number."
+      ]
+    },
+    "id": {
+      "title": "Enam filter template baru",
+      "items": [
+        "pad:N, truncate:N, slug, urlencode dan base64 mengubah nilai setelah nama, dan dirangkai sesuai urutan penulisan: {{title|truncate:60|slug}}.",
+        "multiline meminta nilai variabel lewat area teks, bukan satu baris.",
+        "Editor melengkapi filter baru dan menandai pad atau truncate tanpa bilangan bulat."
+      ]
+    }
+  },
+  {
     "key": "2026-09-docs",
     "date": "2026-09",
     "en": {

@@ -4,6 +4,14 @@ What changed in Boxy, newest first. Generated from `src/content/changelog.json` 
 the same entries appear under Settings > About > What's new. Builds are identified by the calendar build id on
 the About page, not by a version number.
 
+## Six more template filters
+
+September 2026 (`2026-09-template-filters`)
+
+- pad:N, truncate:N, slug, urlencode and base64 transform a value after the name, and chain in the order written: {{title|truncate:60|slug}}.
+- multiline asks for a variable in a text area instead of a one-line field.
+- The editor completes the new filters and points out a pad or truncate without a whole number.
+
 ## Docs
 
 September 2026 (`2026-09-docs`)

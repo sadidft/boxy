@@ -83,6 +83,8 @@ export function FillDialog({ card, onClose }: { card: Card | null; onClose: () =
                   </option>
                 ))}
               </select>
+            ) : v.multiline ? (
+              <textarea className="textarea" rows={4} value={values[v.name] ?? ''} onChange={(e) => setValues({ ...values, [v.name]: e.target.value })} placeholder={v.defaultValue} autoFocus={i === 0} />
             ) : (
               <input className="input" list={card?.vars[v.name]?.history.length ? `hist-${v.name}` : undefined} value={values[v.name] ?? ''} onChange={(e) => setValues({ ...values, [v.name]: e.target.value })} placeholder={v.defaultValue} autoFocus={i === 0} />
             )}

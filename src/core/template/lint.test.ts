@@ -75,6 +75,23 @@ describe('template lint', () => {
     expect(codes('{{date+3|DD MMM}}')).toEqual([]);
   });
 
+  it('checks the value of pad and truncate and the bare form of the other new filters', () => {
+    expect(codes('{{n|pad:4}} {{t|truncate:80}} {{a|slug}} {{b|urlencode}} {{c|base64}} {{d|multiline}}')).toEqual([]);
+    expect(codes('{{n|pad}}')).toEqual(['filterNeedsValue']);
+    expect(applyFix('{{n|pad}}', lintTemplate('{{n|pad}}')[0]!)).toBe('{{n|pad:}}');
+    expect(codes('{{n|pad:zero}}')).toEqual(['filterNeedsNumber']);
+    expect(codes('{{n|truncate:0}}')).toEqual(['filterNeedsNumber']);
+    expect(codes('{{n|truncate:1001}}')).toEqual(['filterNeedsNumber']);
+    expect(codes('{{a|slug:x}}')).toEqual(['filterNoValue']);
+    expect(applyFix('{{a|slug:x}}', lintTemplate('{{a|slug:x}}')[0]!)).toBe('{{a|slug}}');
+    const typo = lintTemplate('{{a|truncat:5}}');
+    expect(typo[0]).toMatchObject({ code: 'unknownFilter', params: { guess: 'truncate' } });
+    expect(applyFix('{{a|truncat:5}}', typo[0]!)).toBe('{{a|truncate:5}}');
+    const bare = lintTemplate('{{a|urlencod}}');
+    expect(bare[0]).toMatchObject({ code: 'unknownFilter', params: { guess: 'urlencode' } });
+    expect(applyFix('{{a|urlencod}}', bare[0]!)).toBe('{{a|urlencode}}');
+  });
+
   it('flags a likely typo of a variable used elsewhere in the text, with a rename fix', () => {
     const src = 'Hi {{name}}. Bye {{nmae}}.';
     const ds = lintTemplate(src);

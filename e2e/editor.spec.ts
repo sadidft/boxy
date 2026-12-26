@@ -93,6 +93,33 @@ test.describe('editor', () => {
     expect(page.url()).toMatch(/\/c\//);
   });
 
+  test('filters chain on copy, multiline asks in a text area, and a bad pad value is underlined', async ({ page }) => {
+    const editor = editorBody(page);
+    await editor.click();
+    // Typed without completion: `{{` auto-closes, so the text is entered piecewise.
+    await page.keyboard.type('Ref {{code|upper|pad:6}} for {{note|multiline}}');
+    await page.keyboard.press('Control+Enter');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await dialog.locator('input').first().fill('ab12');
+    const area = dialog.locator('textarea').first();
+    await expect(area).toBeVisible();
+    await area.fill('first line\nsecond line');
+    await dialog.getByRole('button', { name: /^Copy$/ }).click();
+    await expect(dialog).toBeHidden();
+    await expect
+      .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+      .toBe('Ref 00AB12 for first line\nsecond line');
+
+    await editor.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' {{n|pad:zero}}');
+    const bad = page.locator('.cm-lintRange-error');
+    await expect(bad.first()).toBeVisible();
+    await bad.first().hover();
+    await expect(page.locator('.cm-tooltip-lint')).toContainText('whole number from 1 to 1000');
+  });
+
   test('Tab indents, Shift+Tab leaves the editor, and the simple editor is a plain textarea', async ({ page }) => {
     const editor = editorBody(page);
     await editor.click();

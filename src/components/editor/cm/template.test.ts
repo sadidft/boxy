@@ -50,7 +50,21 @@ describe('template completion', () => {
   it('lists filters after a pipe and date patterns for fmt', () => {
     const r = complete('{{date|up§');
     expect(r?.from).toBe(7);
-    expect(r?.labels.slice(0, 7)).toEqual(['default', 'choice', 'fmt', 'upper', 'lower', 'title', 'trim']);
+    expect(r?.labels.slice(0, 13)).toEqual([
+      'default',
+      'choice',
+      'fmt',
+      'upper',
+      'lower',
+      'title',
+      'trim',
+      'multiline',
+      'pad',
+      'truncate',
+      'slug',
+      'urlencode',
+      'base64',
+    ]);
     expect(r?.labels).toContain('fmt:DD MMM YYYY');
     expect(complete('{{name|default:Al§')).toBeNull();
   });

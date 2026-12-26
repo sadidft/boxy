@@ -269,6 +269,7 @@
     "lintUnknownFilterGuess": "\"{{filter}}\" bukan filter. Maksudnya \"{{guess}}\"?",
     "lintFilterNeedsValue": "\"{{filter}}\" perlu nilai setelah titik dua.",
     "lintFilterNoValue": "\"{{filter}}\" tidak menerima nilai.",
+    "lintFilterNeedsNumber": "\"{{filter}}\" perlu bilangan bulat 1 sampai 1000 setelah titik dua.",
     "lintEmptyChoice": "Pilihan perlu minimal dua opsi, dipisah koma.",
     "lintDefaultNotInChoices": "Nilai bawaan \"{{value}}\" tidak ada di daftar pilihan ({{choices}}).",
     "lintFmtNoTokens": "Pola ini tidak punya token tanggal seperti YYYY, MM, DD atau HH.",

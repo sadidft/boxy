@@ -152,7 +152,7 @@ Ticket {{counter:ticket}} / {{global:signature}}</code></pre>
             </tbody>
           </table>
           <h3>Filters</h3>
-          <p>Filters follow the name after a <code>|</code> and can be chained: <code>{{city|default:Jakarta|upper}}</code>.</p>
+          <p>Filters follow the name after a <code>|</code> and can be chained; they apply in the order written: <code>{{city|default:Jakarta|upper}}</code>, <code>{{title|truncate:60|slug}}</code>.</p>
           <table>
             <thead><tr><th>Filter</th><th>Effect</th></tr></thead>
             <tbody>
@@ -160,6 +160,12 @@ Ticket {{counter:ticket}} / {{global:signature}}</code></pre>
               <tr><td><code>choice:a,b,c</code></td><td>Offers these options instead of a free field</td></tr>
               <tr><td><code>fmt:pattern</code></td><td>Formats a date or time variable. Tokens: <code>YYYY</code> <code>MM</code> <code>M</code> <code>DD</code> <code>D</code> <code>MMMM</code> <code>MMM</code> <code>dddd</code> <code>ddd</code> <code>HH</code> <code>mm</code> <code>ss</code></td></tr>
               <tr><td><code>upper</code>, <code>lower</code>, <code>title</code>, <code>trim</code></td><td>Change the case or trim spaces</td></tr>
+              <tr><td><code>pad:N</code></td><td>Pads the start with zeros to N characters: <code>{{counter:inv|pad:4}}</code> gives <code>0007</code></td></tr>
+              <tr><td><code>truncate:N</code></td><td>Keeps the first N characters</td></tr>
+              <tr><td><code>slug</code></td><td>Lower-case letters, digits and dashes only: "Café au lait!" becomes <code>cafe-au-lait</code></td></tr>
+              <tr><td><code>urlencode</code></td><td>Escapes the value for use inside a URL</td></tr>
+              <tr><td><code>base64</code></td><td>Base64 of the UTF-8 text</td></tr>
+              <tr><td><code>multiline</code></td><td>Asks for the value in a text area instead of a one-line field; the text itself is unchanged</td></tr>
             </tbody>
           </table>
           <p>To write literal braces, escape them: <code>\{{not a variable}}</code>. The editor highlights variables, completes names and filters, and underlines mistakes such as an unknown filter before you copy.</p>

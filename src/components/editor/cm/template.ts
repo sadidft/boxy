@@ -8,7 +8,7 @@ import {
   type CompletionContext,
   type CompletionResult,
 } from '@codemirror/autocomplete';
-import { BUILTINS, FILTER_NAMES } from '@/core/template';
+import { BUILTINS, FILTER_NAMES, FILTERS_WITH_VALUE } from '@/core/template';
 import { lintTemplate, scanExpressions, variableNames, type LintDiagnostic } from '@/core/template/lint';
 
 /**
@@ -227,7 +227,7 @@ function nameOptions(ctx: TemplateContext, typed: string, ownVars: string[]): Co
 function filterOptions(ctx: TemplateContext): Completion[] {
   const detail = ctx.detail('filter');
   const out: Completion[] = FILTER_NAMES.map((f) => {
-    const needsValue = f === 'default' || f === 'choice' || f === 'fmt';
+    const needsValue = FILTERS_WITH_VALUE.includes(f);
     return { label: f, type: 'function', detail, apply: applyName(needsValue ? `${f}:` : f, false) };
   });
   for (const p of FMT_PRESETS)

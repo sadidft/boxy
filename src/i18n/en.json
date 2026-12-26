@@ -274,6 +274,7 @@
     "lintUnknownFilterGuess": "\"{{filter}}\" is not a filter. Did you mean \"{{guess}}\"?",
     "lintFilterNeedsValue": "\"{{filter}}\" needs a value after a colon.",
     "lintFilterNoValue": "\"{{filter}}\" does not take a value.",
+    "lintFilterNeedsNumber": "\"{{filter}}\" needs a whole number from 1 to 1000 after the colon.",
     "lintEmptyChoice": "A choice needs at least two options, separated by commas.",
     "lintDefaultNotInChoices": "The default \"{{value}}\" is not one of the choices ({{choices}}).",
     "lintFmtNoTokens": "This pattern has no date tokens such as YYYY, MM, DD or HH.",

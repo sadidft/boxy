@@ -48,6 +48,7 @@ const SAMPLES: Record<LintCode, string> = {
   unknownFilter: '{{name|uppper}}',
   filterNeedsValue: '{{name|default}}',
   filterNoValue: '{{name|upper:x}}',
+  filterNeedsNumber: '{{name|pad:zero}}',
   emptyChoice: '{{tone|choice:formal}}',
   defaultNotInChoices: '{{tone|choice:a,b|default:c}}',
   fmtNoTokens: '{{date|fmt:hello}}',
