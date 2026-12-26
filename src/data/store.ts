@@ -2,12 +2,14 @@ import * as Y from 'yjs';
 import { getDB } from './db';
 import { LOCAL_ORIGIN, onDocClosed, openDoc, releaseDoc, peekDoc, whenWritten, type OpenDoc } from './ydoc';
 import { boxMetaFromY, cardFromY, indexFromCard } from './codec';
-import type { BoxId, BoxMeta, CardId, CardIndex } from './types';
+import type { BoxId, BoxMeta, Card, CardId, CardIndex } from './types';
 
 /**
  * Keeps Dexie projections (`boxes`, `cards_index`) in sync with each open Y.Doc.
  * Observers are attached once per open doc. Changes are projected incrementally (only touched
  * cards are re-indexed) and debounced per box; `projectBox` performs a full rebuild.
+ * The same observers keep a cache of decoded Cards (`cachedCard`), so readers of a large box do not
+ * decode thousands of unchanged Y.Maps after every edit and unchanged Cards keep their identity.
  */
 interface Tracker {
   off: () => void;
@@ -16,10 +18,46 @@ interface Tracker {
   full: boolean;
   timer: ReturnType<typeof setTimeout> | null;
   inflight: Promise<void> | null;
+  /** Decoded Cards by id, dropped when the Card changes in the doc. */
+  cards: Map<CardId, Card>;
 }
 
 const trackers = new Map<BoxId, Tracker>();
 const FLUSH_MS = 50;
+
+/**
+ * Stamp of the doc state the projections were last written from, kept in `settings` under
+ * `projection.<boxId>` in the same transaction as the rows. It covers inserts and deletes (Yjs snapshot
+ * = state vector + delete set), so an equal stamp on the next open means the index cannot have drifted
+ * and the full rebuild (seconds for a box with thousands of Cards) is skipped. Bump the version whenever
+ * the shape of `CardIndex` or `BoxMeta` rows changes, so existing indexes are rebuilt once.
+ */
+const STAMP_VERSION = 1;
+/** `settings` key of the projection stamp of a box; delete it together with the box. */
+export const projectionStampKey = (boxId: BoxId) => `projection.${boxId}`;
+const stampKey = projectionStampKey;
+
+function stampOf(doc: Y.Doc): string {
+  const bytes = Y.encodeSnapshot(Y.snapshot(doc));
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < bytes.length; i++) {
+    a = Math.imul(a ^ bytes[i]!, 0x01000193) >>> 0;
+    b = Math.imul(b + bytes[i]!, 0x9e3779b1) >>> 0;
+  }
+  return `${STAMP_VERSION}:${bytes.length}:${a.toString(16)}${b.toString(16)}`;
+}
+
+/** Decoded Card for a Y.Map of an open box; cached until the Card changes. */
+export function cachedCard(boxId: BoxId, cm: Y.Map<unknown>): Card {
+  const tracker = trackers.get(boxId);
+  const id = String(cm.get('id'));
+  const hit = tracker?.cards.get(id);
+  if (hit) return hit;
+  const card = cardFromY(boxId, cm);
+  tracker?.cards.set(id, card);
+  return card;
+}
 
 onDocClosed((boxId) => {
   const t = trackers.get(boxId);
@@ -51,16 +89,37 @@ export async function projectBox(boxId: BoxId): Promise<void> {
   const doc = entry.doc;
   const cardsY = doc.getMap('cards') as Y.Map<Y.Map<unknown>>;
   const rows: CardIndex[] = [];
-  cardsY.forEach((cm) => rows.push(indexFromCard(cardFromY(boxId, cm))));
+  cardsY.forEach((cm) => rows.push(indexFromCard(cachedCard(boxId, cm))));
   const meta = metaOf(doc, rows.length);
-  await db.transaction('rw', db.boxes, db.cards_index, async () => {
+  const stamp = stampOf(doc);
+  await db.transaction('rw', db.boxes, db.cards_index, db.settings, async () => {
     const existing = await db.cards_index.where('boxId').equals(boxId).primaryKeys();
     const keep = new Set(rows.map((r) => r.id));
     const stale = existing.filter((id) => !keep.has(id));
     if (stale.length) await db.cards_index.bulkDelete(stale);
     if (rows.length) await db.cards_index.bulkPut(rows);
     if (meta.name || meta.createdAt) await db.boxes.put(meta);
+    await db.settings.put({ key: stampKey(boxId), value: stamp, updatedAt: Date.now() });
   });
+}
+
+/** Full rebuild unless the stored stamp shows the projections already match the doc. */
+async function healProjection(boxId: BoxId): Promise<void> {
+  const entry = peekDoc(boxId);
+  const tracker = trackers.get(boxId);
+  if (!entry || !tracker) return;
+  const db = getDB();
+  const doc = entry.doc;
+  const stamp = stampOf(doc);
+  const [row, count] = await Promise.all([
+    db.settings.get(stampKey(boxId)),
+    db.cards_index.where('boxId').equals(boxId).count(),
+  ]);
+  if (row?.value === stamp && count === doc.getMap('cards').size && !tracker.dirty.size && !tracker.metaDirty) {
+    tracker.full = false;
+    return;
+  }
+  await projectBox(boxId);
 }
 
 async function projectDirty(boxId: BoxId): Promise<void> {
@@ -81,15 +140,23 @@ async function projectDirty(boxId: BoxId): Promise<void> {
   const dels: CardId[] = [];
   for (const id of ids) {
     const cm = cardsY.get(id);
-    if (cm) puts.push(indexFromCard(cardFromY(boxId, cm)));
+    if (cm) puts.push(indexFromCard(cachedCard(boxId, cm)));
     else dels.push(id);
   }
   const meta = metaOf(doc, cardsY.size);
-  await db.transaction('rw', db.boxes, db.cards_index, async () => {
-    if (dels.length) await db.cards_index.bulkDelete(dels);
-    if (puts.length) await db.cards_index.bulkPut(puts);
-    if (meta.name || meta.createdAt) await db.boxes.put(meta);
-  });
+  const stamp = stampOf(doc);
+  try {
+    await db.transaction('rw', db.boxes, db.cards_index, db.settings, async () => {
+      if (dels.length) await db.cards_index.bulkDelete(dels);
+      if (puts.length) await db.cards_index.bulkPut(puts);
+      if (meta.name || meta.createdAt) await db.boxes.put(meta);
+      await db.settings.put({ key: stampKey(boxId), value: stamp, updatedAt: Date.now() });
+    });
+  } catch (err) {
+    // The touched ids are lost with the failed write; the next projection rebuilds everything.
+    tracker.full = true;
+    throw err;
+  }
 }
 
 function schedule(boxId: BoxId): void {
@@ -138,15 +205,20 @@ function attach(boxId: BoxId, entry: OpenDoc): Tracker {
     full: true,
     timer: null,
     inflight: null,
+    cards: new Map(),
   };
 
+  const touch = (id: CardId) => {
+    tracker.dirty.add(id);
+    tracker.cards.delete(id);
+  };
   const onCards = (events: Y.YEvent<Y.AbstractType<unknown>>[]) => {
     for (const ev of events) {
       if (ev.target === cardsY) {
-        ev.changes.keys.forEach((_change, key) => tracker.dirty.add(key));
+        ev.changes.keys.forEach((_change, key) => touch(key));
       } else {
         const id = ev.path[0];
-        if (typeof id === 'string') tracker.dirty.add(id);
+        if (typeof id === 'string') touch(id);
       }
     }
     schedule(boxId);
@@ -171,9 +243,12 @@ export async function acquireBox(boxId: BoxId): Promise<OpenDoc> {
   const entry = openDoc(boxId);
   await entry.whenLoaded;
   if (!trackers.has(boxId) && peekDoc(boxId) === entry) {
-    attach(boxId, entry);
-    // First open in this session: rebuild once so the index heals from any drift.
-    await projectBox(boxId);
+    const tracker = attach(boxId, entry);
+    // First open in this session: heal the index from any drift. Readers of the doc do not wait for it;
+    // writers do, through `flushProjections`.
+    tracker.inflight = healProjection(boxId).finally(() => {
+      tracker.inflight = null;
+    });
   }
   return entry;
 }

@@ -3,7 +3,7 @@ import { z } from '@/data/zod';
 import { getDB } from '../db';
 import { newId } from '../ids';
 import { keyAfterAll, keyBetween } from '../order';
-import { flushProjections, readBox, withBox } from '../store';
+import { cachedCard, flushProjections, readBox, withBox } from '../store';
 import { bodyToY, cardFromY } from '../codec';
 import { labelColors } from '@/styles/tokens';
 import {
@@ -78,7 +78,7 @@ export function normaliseTags(tags: string[]): string[] {
 export async function getCard(boxId: BoxId, cardId: CardId): Promise<Card | undefined> {
   return readBox(boxId, (doc) => {
     const cm = cardsMap(doc).get(cardId);
-    return cm ? cardFromY(boxId, cm) : undefined;
+    return cm ? cachedCard(boxId, cm) : undefined;
   });
 }
 
@@ -86,7 +86,7 @@ export async function listCards(boxId: BoxId, tabId?: TabId): Promise<Card[]> {
   return readBox(boxId, (doc) => {
     const out: Card[] = [];
     cardsMap(doc).forEach((cm) => {
-      if (!tabId || cm.get('tabId') === tabId) out.push(cardFromY(boxId, cm));
+      if (!tabId || cm.get('tabId') === tabId) out.push(cachedCard(boxId, cm));
     });
     return out;
   });

@@ -48,7 +48,7 @@ export function Palette({ commands, onNeedsFill }: { commands: Command[]; onNeed
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const boxes = useBoxes(true);
-  const tags = useAllTags();
+  const tags = useAllTags(open);
   const rows = useLiveQuery(() => (open ? getDB().cards_index.toArray() : Promise.resolve([] as CardIndex[])), [open]);
   const index = useMemo(() => (rows && rows.length ? syncIndex(rows) : null), [rows]);
   const boxNames = useMemo(() => new Map((boxes ?? []).map((b) => [b.id, b.name])), [boxes]);

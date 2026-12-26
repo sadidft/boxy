@@ -1,5 +1,25 @@
 [
   {
+    "key": "2026-09-large-boxes",
+    "date": "2026-09",
+    "en": {
+      "title": "Faster with thousands of Cards",
+      "items": [
+        "Scrolling a Box with thousands of Cards no longer redraws every visible Card on each step; the grid now only draws the Cards that come into view.",
+        "Typing in a Card of a large Box saves without stalling: a save refreshes only the Card that changed.",
+        "Reopening a large Box is about twice as fast. The Card index is rebuilt only when it no longer matches the Box, not at every start."
+      ]
+    },
+    "id": {
+      "title": "Lebih cepat dengan ribuan Card",
+      "items": [
+        "Menggulir Box berisi ribuan Card tidak lagi menggambar ulang semua Card yang terlihat di setiap langkah; grid kini hanya menggambar Card yang baru masuk layar.",
+        "Mengetik di Card pada Box besar tersimpan tanpa tersendat: penyimpanan hanya menyegarkan Card yang berubah.",
+        "Membuka ulang Box besar sekitar dua kali lebih cepat. Indeks Card dibangun ulang hanya saat tidak lagi cocok dengan Box, bukan di setiap mulai."
+      ]
+    }
+  },
+  {
     "key": "2026-09-firefox-webkit",
     "date": "2026-09",
     "en": {

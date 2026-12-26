@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { reorderTab, updateTab } from '@/data/repo/tabs';
-import { useCardIndex } from '@/hooks/data';
+import { useTabCounts } from '@/hooks/data';
 import { trashTab } from '@/app/actions';
 import { useUI } from '@/app/ui-store';
 import type { BoxMeta, Tab } from '@/data/types';
@@ -78,11 +78,10 @@ export function TabStrip({ box, tabs, activeTabId, smartCount }: { box: BoxMeta;
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<{ open: boolean; tab: Tab | null; smart?: boolean }>({ open: false, tab: null });
-  const counts = useCardIndex(box.id, undefined);
-  const countByTab = new Map<string, number>();
-  for (const c of counts ?? []) countByTab.set(c.tabId, (countByTab.get(c.tabId) ?? 0) + 1);
+  const [settling, setSettling] = useState(false);
+  const counts = useTabCounts(box.id, tabs);
   // Smart Tabs evaluate their query on the full cards; only the active one is counted (by the page).
-  const countFor = (tab: Tab): number | null => (tab.kind === 'smart' ? (tab.id === activeTabId && smartCount !== undefined ? smartCount : null) : (countByTab.get(tab.id) ?? 0));
+  const countFor = (tab: Tab): number | null => (tab.kind === 'smart' ? (tab.id === activeTabId && smartCount !== undefined ? smartCount : null) : (counts?.get(tab.id) ?? 0));
   const toggleRail = useUI((s) => s.toggleRail);
   const view = useUI((s) => s.view);
   const setView = useUI((s) => s.setView);
@@ -104,8 +103,8 @@ export function TabStrip({ box, tabs, activeTabId, smartCount }: { box: BoxMeta;
   return (
     <div className="drag-region flex h-[var(--shell-tabs)] items-end gap-0.5 border-b border-line bg-surface/60 px-2 pt-1.5 pl-2.5">
       <IconButton icon="panel-left" label={t('shell.boxes')} onClick={toggleRail} className="no-drag mb-0.5 md:hidden" />
-      <div className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label={t('shell.allTabs')}>
-        <SortableList items={tabs} label={(x) => x.name} onReorder={onReorder} strategy={horizontalListSortingStrategy}>
+      <div className="flex min-w-0 flex-1 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label={t('shell.allTabs')} aria-busy={settling || undefined}>
+        <SortableList items={tabs} label={(x) => x.name} onReorder={onReorder} onSettlingChange={setSettling} strategy={horizontalListSortingStrategy}>
           {(list) =>
             list.map((tab) => (
               <TabItem key={tab.id} box={box} tab={tab} active={tab.id === activeTabId} count={countFor(tab)} onEdit={() => setDialog({ open: true, tab })} onMove={(dir) => void move(tab, dir)} />

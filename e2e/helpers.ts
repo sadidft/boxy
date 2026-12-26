@@ -58,6 +58,12 @@ export async function onboardWithPacks(page: Page, packs: 'all' | 'default' = 'a
   await expect(page.locator('[role=list] article').first()).toBeVisible();
 }
 
+/**
+ * Waits until no list is still writing a reorder: a dropped item shows its new place at once, the list stays
+ * `aria-busy` until the write (IndexedDB included) resolved, and only then is a reload safe.
+ */
+export const settled = (page: Page) => expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+
 export const railBox = (page: Page, name: string) =>
   page.locator('nav[aria-label="Boxes"]').locator(`a[aria-label="${name}"]`);
 export const tabLink = (page: Page, name: string | RegExp) =>

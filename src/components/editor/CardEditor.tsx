@@ -60,6 +60,18 @@ const BUILTIN_SNIPPETS: { key: string; snippet: string }[] = [
   { key: 'builtinGlobal', snippet: '{{global:signature}}' },
 ];
 
+// Variable names per Card, kept by Card identity: unchanged Cards keep their object across saves (see
+// `cachedCard`), so a save in a large Box scans only the Cards that changed.
+const variablesByCard = new WeakMap<Card, string[]>();
+function variablesOf(card: Card): string[] {
+  let names = variablesByCard.get(card);
+  if (!names) {
+    names = variableNames((card.body as TextBody).md);
+    variablesByCard.set(card, names);
+  }
+  return names;
+}
+
 export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEditorProps) {
   const { t } = useTranslation();
   // The linter takes a plain (key, options) => string; i18next's TFunction overloads do not narrow to that.
@@ -90,7 +102,7 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
     const counts = new Map<string, number>();
     for (const c of boxCards ?? []) {
       if (c.id === card.id || c.type !== 'text') continue;
-      for (const v of variableNames((c.body as TextBody).md)) counts.set(v, (counts.get(v) ?? 0) + 1);
+      for (const v of variablesOf(c)) counts.set(v, (counts.get(v) ?? 0) + 1);
     }
     return [...counts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

@@ -16,12 +16,16 @@ export interface CardItemProps {
   /** Any card is checked: show every checkbox, not only on hover. */
   selecting: boolean;
   view: 'grid' | 'list' | 'masonry';
-  onOpen: () => void;
-  onCopy: () => void;
-  onSelect: () => void;
-  onToggleCheck: (e: { shiftKey: boolean }) => void;
-  menuItems: MenuItemSpec[];
-  copyMenuItems: MenuItemSpec[];
+  /** Handlers receive the Card (or its id) so the grid can pass the same function to every Card and `memo` holds. */
+  onOpen: (id: string) => void;
+  onCopy: (card: Card) => void;
+  onSelect: (id: string) => void;
+  onToggleCheck: (id: string, e: { shiftKey: boolean }) => void;
+  /** Built when the menu opens, not on render. */
+  menuFor: (card: Card) => MenuItemSpec[];
+  copyMenuFor: (card: Card) => MenuItemSpec[];
+  /** Labels and formatters shared by every Card of a grid (see `useCardLabels`), so a Card mounts without its own i18n and settings subscriptions. */
+  labels: CardLabels;
   /** Sortable wiring from useSortableItem; absent when the list cannot be reordered (sorted, masonry). */
   sortable?: {
     setNodeRef: (node: HTMLElement | null) => void;
@@ -30,6 +34,46 @@ export interface CardItemProps {
     activatorProps: Record<string, string | undefined>;
     isDragging: boolean;
   };
+}
+
+export interface CardLabels {
+  untitled: string;
+  select: string;
+  emptyText: string;
+  fillAndCopy: string;
+  copy: string;
+  copyAs: string;
+  edit: string;
+  more: string;
+  copies: (count: number) => string;
+  edited: (when: string) => string;
+  label: (color: NonNullable<Card['label']>) => string;
+  relative: (ts: number | undefined) => string;
+  dateTime: (ts: number) => string;
+}
+
+/** One labels object per language and locale, shared by all Cards of a grid. */
+export function useCardLabels(): CardLabels {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  return useMemo<CardLabels>(
+    () => ({
+      untitled: t('common.untitled'),
+      select: t('cards.select'),
+      emptyText: t('cards.emptyText'),
+      fillAndCopy: t('cards.fillAndCopy'),
+      copy: t('cards.copy'),
+      copyAs: t('cards.copyAs'),
+      edit: t('common.edit'),
+      more: t('common.more'),
+      copies: (count) => t('cards.copies', { count }),
+      edited: (when) => t('cards.edited', { when }),
+      label: (color) => t(`cards.labels.${color}`),
+      relative: fmt.relative,
+      dateTime: fmt.dateTime,
+    }),
+    [t, fmt],
+  );
 }
 
 function TypeBadge({ type }: { type: Card['type'] }) {
@@ -88,9 +132,7 @@ export function TablePreview({ body, maxRows = 5 }: { body: TableBody; maxRows?:
   );
 }
 
-export const CardItem = memo(function CardItem({ card, selected, checked, selecting, view, onOpen, onCopy, onSelect, onToggleCheck, menuItems, copyMenuItems, sortable }: CardItemProps) {
-  const { t } = useTranslation();
-  const fmt = useFormat();
+export const CardItem = memo(function CardItem({ card, selected, checked, selecting, view, onOpen, onCopy, onSelect, onToggleCheck, menuFor, copyMenuFor, labels: L, sortable }: CardItemProps) {
   const isText = card.type === 'text';
   const md = isText ? (card.body as TextBody).md : '';
   const html = useMemo(() => (isText ? renderMarkdown(md) : ''), [isText, md]);
@@ -116,11 +158,11 @@ export const CardItem = memo(function CardItem({ card, selected, checked, select
       data-dragging={sortable?.isDragging ? 'true' : undefined}
       data-card-id={card.id}
       tabIndex={0}
-      aria-label={card.title || t('common.untitled')}
+      aria-label={card.title || L.untitled}
       aria-selected={checked}
       {...(sortable?.activatorProps ?? {})}
-      onFocus={onSelect}
-      onDoubleClick={onOpen}
+      onFocus={() => onSelect(card.id)}
+      onDoubleClick={() => onOpen(card.id)}
       onTouchStart={drag.onTouchStart}
       onMouseDown={compose((e: React.MouseEvent<HTMLElement>) => {
         // Modifier clicks anywhere on the card toggle the selection (Shift extends the range).
@@ -129,17 +171,17 @@ export const CardItem = memo(function CardItem({ card, selected, checked, select
         if ((e.target as HTMLElement).closest('button, a, input, [role=menu]')) return;
         e.preventDefault();
         e.currentTarget.focus();
-        onToggleCheck({ shiftKey: e.shiftKey });
+        onToggleCheck(card.id, { shiftKey: e.shiftKey });
       }, 'onMouseDown')}
       onKeyDown={compose((e: React.KeyboardEvent<HTMLElement>) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter') {
           e.preventDefault();
-          onOpen();
+          onOpen(card.id);
         } else if (e.key === ' ' && (e.ctrlKey || e.metaKey || e.shiftKey || !sortable)) {
           // Space toggles the selection; with a sortable list plain Space is the keyboard drag handle.
           e.preventDefault();
-          onToggleCheck({ shiftKey: e.shiftKey });
+          onToggleCheck(card.id, { shiftKey: e.shiftKey });
         }
       }, 'onKeyDown')}
     >
@@ -157,28 +199,28 @@ export const CardItem = memo(function CardItem({ card, selected, checked, select
                 type="checkbox"
                 className="absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none rounded-[5px] opacity-0 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent"
                 checked={checked}
-                aria-label={`${t('cards.select')}: ${card.title || t('common.untitled')}`}
+                aria-label={`${L.select}: ${card.title || L.untitled}`}
                 onChange={() => undefined}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onToggleCheck({ shiftKey: e.shiftKey });
+                  onToggleCheck(card.id, { shiftKey: e.shiftKey });
                 }}
               />
             </span>
           </span>
-          <h3 className="min-w-0 flex-1 truncate font-semibold">{card.title || <span className="text-dim">{t('common.untitled')}</span>}</h3>
-          {card.label ? <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--label-${card.label})` }} aria-label={t(`cards.labels.${card.label}`)} /> : null}
+          <h3 className="min-w-0 flex-1 truncate font-semibold">{card.title || <span className="text-dim">{L.untitled}</span>}</h3>
+          {card.label ? <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: `var(--label-${card.label})` }} aria-label={L.label(card.label)} /> : null}
           {card.quickSlot ? <span className="rounded-[4px] border border-line-strong px-1 text-[10px] leading-4 text-accent">{card.quickSlot}</span> : null}
         </header>
         {list ? (
           <p className="min-w-0 flex-1 truncate text-[0.95em] text-muted">{isText ? md.replace(/\s+/g, ' ').slice(0, 200) : `${(card.body as TableBody).columns.map((c) => c.name).join(' | ')}`}</p>
         ) : (
-          <div className={`reading min-h-0 px-[var(--card-pad)] pb-2 text-[0.95em] leading-relaxed text-muted ${view === 'grid' ? 'max-h-[220px] overflow-hidden' : ''}`} onClick={onSelect}>
+          <div className={`reading min-h-0 px-[var(--card-pad)] pb-2 text-[0.95em] leading-relaxed text-muted ${view === 'grid' ? 'max-h-[220px] overflow-hidden' : ''}`} onClick={() => onSelect(card.id)}>
             {isText ? (
               md.trim() ? (
                 <div className={`md ${view === 'grid' ? 'clamp' : ''}`} style={{ ['--clamp' as string]: 8 }} dangerouslySetInnerHTML={{ __html: html }} />
               ) : (
-                <p className="text-dim">{t('cards.emptyText')}</p>
+                <p className="text-dim">{L.emptyText}</p>
               )
             ) : (
               <TablePreview body={card.body as TableBody} />
@@ -196,35 +238,35 @@ export const CardItem = memo(function CardItem({ card, selected, checked, select
         ) : null}
         <footer className={`flex items-center gap-1 ${list ? 'shrink-0' : 'mt-auto border-t border-line px-2.5 py-2'}`}>
           <div className="inline-flex h-[26px] shrink-0 overflow-hidden rounded-[7px] border border-accent/40">
-            <button type="button" className="flex items-center gap-1.5 px-2.5 text-[0.9em] font-semibold whitespace-nowrap text-accent hover:bg-accent-soft" onClick={onCopy} aria-label={`${dynamic ? t('cards.fillAndCopy') : t('cards.copy')}: ${card.title}`}>
+            <button type="button" className="flex items-center gap-1.5 px-2.5 text-[0.9em] font-semibold whitespace-nowrap text-accent hover:bg-accent-soft" onClick={() => onCopy(card)} aria-label={`${dynamic ? L.fillAndCopy : L.copy}: ${card.title}`}>
               <Icon name={dynamic ? 'braces' : 'copy'} size={13} />
-              {dynamic ? t('cards.fillAndCopy') : t('cards.copy')}
+              {dynamic ? L.fillAndCopy : L.copy}
             </button>
             <Menu
-              label={t('cards.copyAs')}
+              label={L.copyAs}
               trigger={
-                <button type="button" className="flex w-6 items-center justify-center border-l border-accent/40 text-accent hover:bg-accent-soft" aria-label={t('cards.copyAs')}>
+                <button type="button" className="flex w-6 items-center justify-center border-l border-accent/40 text-accent hover:bg-accent-soft" aria-label={L.copyAs}>
                   <Icon name="chevron-down" size={12} />
                 </button>
               }
-              items={copyMenuItems}
+              items={() => copyMenuFor(card)}
             />
           </div>
-          <button type="button" className="icon-btn shrink-0" style={{ width: 26, height: 26 }} aria-label={t('common.edit')} onClick={onOpen}>
+          <button type="button" className="icon-btn shrink-0" style={{ width: 26, height: 26 }} aria-label={L.edit} onClick={() => onOpen(card.id)}>
             <Icon name="pencil" size={13} />
           </button>
           <Menu
-            label={t('common.more')}
+            label={L.more}
             trigger={
-              <button type="button" className="icon-btn shrink-0" style={{ width: 26, height: 26 }} aria-label={t('common.more')}>
+              <button type="button" className="icon-btn shrink-0" style={{ width: 26, height: 26 }} aria-label={L.more}>
                 <Icon name="ellipsis" size={14} />
               </button>
             }
-            items={menuItems}
+            items={() => menuFor(card)}
           />
-          <span className="ml-auto min-w-0 truncate text-[0.8em] text-dim" title={card.stats.lastCopiedAt ? fmt.dateTime(card.stats.lastCopiedAt) : undefined}>
-            {card.stats.copyCount ? `${t('cards.copies', { count: card.stats.copyCount })} ` : ''}
-            {card.stats.lastCopiedAt ? fmt.relative(card.stats.lastCopiedAt) : t('cards.edited', { when: fmt.relative(card.updatedAt) })}
+          <span className="ml-auto min-w-0 truncate text-[0.8em] text-dim" title={card.stats.lastCopiedAt ? L.dateTime(card.stats.lastCopiedAt) : undefined}>
+            {card.stats.copyCount ? `${L.copies(card.stats.copyCount)} ` : ''}
+            {card.stats.lastCopiedAt ? L.relative(card.stats.lastCopiedAt) : L.edited(L.relative(card.updatedAt))}
           </span>
         </footer>
       </div>

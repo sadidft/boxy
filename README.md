@@ -54,6 +54,7 @@ Other scripts:
 | `npm run check` | typecheck, lint, test, build |
 | `npm run brand` | Tokens from `brand/tokens.json`, logo recolour with geometry verification, PWA icons |
 | `node scripts/changelog.mjs` | Renders `CHANGELOG.md` from `src/content/changelog.json`, the same entries the app shows under About > What's new |
+| `node scripts/perf-10k.mjs` | Against a running `vite preview`: seeds a Box with 10,000 Cards once, then prints reload, scroll and typing timings for this machine (not part of CI) |
 
 The first Playwright run needs `npx playwright install chromium`. Firefox and WebKit are available on demand:
 `npx playwright install firefox webkit`, then `CROSS_BROWSER=1 npx playwright test --project=firefox --project=webkit`
@@ -66,7 +67,7 @@ brand/            tokens.json (single source of colour), logo sources, fonts
 docs/             glossary, ADRs, regression table, legacy fixtures used by tests
 e2e/              Playwright specs and the stand-in for the previous Boxy (handoff)
 legacy-site/      the handoff page and the user docs, published to GitHub Pages
-scripts/          brand pipeline, copy linter, legacy fixture generator
+scripts/          brand pipeline, copy linter, legacy fixture generator, 10k Card performance check
 src/app/          settings, UI state, actions, backup, PWA glue
 src/components/   shell, cards, editor, palette, import, dialogs, primitives
 src/content/      Starter Packs (EN and ID)

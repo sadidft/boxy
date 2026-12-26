@@ -137,7 +137,11 @@ export interface MenuItemSpec {
   children?: MenuItemSpec[];
 }
 
-export function Menu({ trigger, items, align = 'end', label }: { trigger: ReactNode; items: MenuItemSpec[]; align?: 'start' | 'end' | 'center'; label?: string }) {
+/**
+ * `items` may be a function: it then runs only when the menu opens (the content is not mounted before), which keeps
+ * a grid of hundreds of Cards from building hundreds of menus on every render.
+ */
+export function Menu({ trigger, items, align = 'end', label }: { trigger: ReactNode; items: MenuItemSpec[] | (() => MenuItemSpec[]); align?: 'start' | 'end' | 'center'; label?: string }) {
   return (
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild aria-label={label}>
@@ -145,12 +149,21 @@ export function Menu({ trigger, items, align = 'end', label }: { trigger: ReactN
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align={align} sideOffset={4} className="menu fade-in" onCloseAutoFocus={(e) => e.preventDefault()}>
-          {items.map((item) => (
-            <MenuEntry key={item.id} item={item} />
-          ))}
+          <MenuEntries items={items} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
+  );
+}
+
+function MenuEntries({ items }: { items: MenuItemSpec[] | (() => MenuItemSpec[]) }) {
+  const list = typeof items === 'function' ? items() : items;
+  return (
+    <>
+      {list.map((item) => (
+        <MenuEntry key={item.id} item={item} />
+      ))}
+    </>
   );
 }
 

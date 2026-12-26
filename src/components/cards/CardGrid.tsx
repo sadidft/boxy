@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { BoxMeta, Card, LabelColor, Tab, TableBody, TextBody } from '@/data/types';
@@ -14,15 +14,15 @@ import { Button, EmptyState, type MenuItemSpec } from '@/components/ui/primitive
 import { rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { ReorderPlan } from '@/core/reorder';
 import { SortableList, useSortableItem } from '@/components/dnd/Sortable';
-import { CardItem, type CardItemProps } from './CardItem';
+import { CardItem, useCardLabels, type CardItemProps } from './CardItem';
 import { BulkBar } from './BulkBar';
 import { MoveDialog } from '@/components/dialogs/MoveDialog';
 
-/** CardItem with the sortable wiring attached; a separate component so hooks run per card. */
-function SortableCard(props: Omit<CardItemProps, 'sortable'>) {
+/** CardItem with the sortable wiring attached; a separate component so hooks run per card. Memoized like CardItem. */
+const SortableCard = memo(function SortableCard(props: Omit<CardItemProps, 'sortable'>) {
   const sortable = useSortableItem(props.card.id);
   return <CardItem {...props} sortable={sortable} />;
-}
+});
 
 export interface CardGridProps {
   box: BoxMeta;
@@ -85,6 +85,7 @@ export function CardGrid({
   onEditTab,
 }: CardGridProps) {
   const { t } = useTranslation();
+  const labels = useCardLabels();
   // A Smart Tab hands in cards from several tabs, already in the order its query asked for.
   const smart = tab.kind === 'smart';
   const manualTabs = useMemo(() => tabs.filter((x) => x.kind !== 'smart'), [tabs]);
@@ -179,6 +180,7 @@ export function CardGrid({
   const [masonryLimit, setMasonryLimit] = useState(60);
   /** Card being moved to another Box through the picker (the Tab submenu covers this Box). */
   const [moveId, setMoveId] = useState<string | null>(null);
+  const [settling, setSettling] = useState(false);
   useEffect(() => setMasonryLimit(60), [tab.id, query, filter]);
   const masonryCols = useMemo(() => {
     if (view !== 'masonry') return [];
@@ -420,6 +422,8 @@ export function CardGrid({
     </div>
   );
 
+  // Every Card gets the same handler functions (they take the Card), so `CardItem`'s memo holds while scrolling and
+  // only the Cards whose data or selection changed re-render; menus are built when opened.
   const renderCard = (card: Card) => {
     const props: Omit<CardItemProps, 'sortable'> = {
       card,
@@ -427,12 +431,13 @@ export function CardGrid({
       checked: selectedIds.has(card.id),
       selecting,
       view,
-      onOpen: () => onOpen(card.id),
-      onCopy: () => void copyNow(card),
-      onSelect: () => select(card.id),
-      onToggleCheck: (e) => toggleCheck(card.id, e),
-      menuItems: menuFor(card),
-      copyMenuItems: copyMenuFor(card),
+      onOpen,
+      onCopy: copyNow,
+      onSelect: select,
+      onToggleCheck: toggleCheck,
+      menuFor,
+      copyMenuFor,
+      labels,
     };
     return sortable ? <SortableCard key={card.id} {...props} /> : <CardItem key={card.id} {...props} />;
   };
@@ -518,6 +523,7 @@ export function CardGrid({
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3"
         role="list"
         aria-multiselectable="true"
+        aria-busy={settling || undefined}
         aria-label={`${tab.name}: ${t('common.cards', { count: visible.length })}`}
       >
         {view === 'masonry' ? (
@@ -538,6 +544,7 @@ export function CardGrid({
             items={visible}
             label={(c) => c.title || t('common.untitled')}
             onReorder={persistReorder}
+            onSettlingChange={setSettling}
             strategy={view === 'list' ? verticalListSortingStrategy : rectSortingStrategy}
             onActiveChange={(id) => {
               draggingRef.current = id !== null;

@@ -50,6 +50,25 @@ export function useCardIndex(boxId: BoxId | undefined, tabId: TabId | undefined)
   }, [boxId, tabId]);
 }
 
+/** Card counts per manual Tab of a box, read as index counts so no rows are loaded. Live. */
+export function useTabCounts(boxId: BoxId | undefined, tabs: Tab[] | undefined): Map<TabId, number> | undefined {
+  const ids = (tabs ?? [])
+    .filter((t) => t.kind === 'manual')
+    .map((t) => t.id)
+    .join(',');
+  return useLiveQuery(async () => {
+    const out = new Map<TabId, number>();
+    if (!boxId || !ids) return out;
+    const db = getDB();
+    await Promise.all(
+      ids.split(',').map(async (id) => {
+        out.set(id, await db.cards_index.where('[boxId+tabId]').equals([boxId, id]).count());
+      }),
+    );
+    return out;
+  }, [boxId, ids]);
+}
+
 /**
  * Full cards of a tab (for rendering bodies). Live via doc subscription.
  * With `tabId` set to `'*'` every card of the box is returned; a Smart Tab filters that list itself.
@@ -96,15 +115,20 @@ export function useCard(boxId: BoxId | undefined, cardId: CardId | undefined): C
   return card;
 }
 
-export function useAllTags(): { tag: string; count: number }[] | undefined {
+/**
+ * Every tag with its Card count. Live. Reads the multi-entry `tags` index only (distinct keys, then one
+ * index count per tag), so no Card rows are loaded; pass `enabled = false` while the list is not shown.
+ */
+export function useAllTags(enabled = true): { tag: string; count: number }[] | undefined {
   return useLiveQuery(async () => {
-    const rows = await getDB().cards_index.toArray();
-    const counts = new Map<string, number>();
-    for (const r of rows) for (const t of r.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
-    return [...counts.entries()]
-      .map(([tag, count]) => ({ tag, count }))
+    if (!enabled) return [];
+    const db = getDB();
+    const tags = (await db.cards_index.orderBy('tags').uniqueKeys()) as string[];
+    const counts = await Promise.all(tags.map((tag) => db.cards_index.where('tags').equals(tag).count()));
+    return tags
+      .map((tag, i) => ({ tag, count: counts[i] ?? 0 }))
       .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
-  }, []);
+  }, [enabled]);
 }
 
 /** Global values, by key. Live. */

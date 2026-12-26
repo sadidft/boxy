@@ -4,6 +4,14 @@ What changed in Boxy, newest first. Generated from `src/content/changelog.json` 
 the same entries appear under Settings > About > What's new. Builds are identified by the calendar build id on
 the About page, not by a version number.
 
+## Faster with thousands of Cards
+
+September 2026 (`2026-09-large-boxes`)
+
+- Scrolling a Box with thousands of Cards no longer redraws every visible Card on each step; the grid now only draws the Cards that come into view.
+- Typing in a Card of a large Box saves without stalling: a save refreshes only the Card that changed.
+- Reopening a large Box is about twice as fast. The Card index is rebuilt only when it no longer matches the Box, not at every start.
+
 ## Checked in Firefox and WebKit
 
 September 2026 (`2026-09-firefox-webkit`)

@@ -3,7 +3,7 @@ import { z } from '@/data/zod';
 import { getDB } from '../db';
 import { newId } from '../ids';
 import { keyAfterAll, keyBetween } from '../order';
-import { acquireBox, flushProjections, releaseBox, withBox } from '../store';
+import { acquireBox, flushProjections, projectionStampKey, releaseBox, withBox } from '../store';
 import { destroyDocStorage, snapshotDoc } from '../ydoc';
 import { BoxyError, type BoxColor, type BoxId, type BoxMeta } from '../types';
 import { labelColors } from '@/styles/tokens';
@@ -93,7 +93,7 @@ export async function removeBox(id: BoxId): Promise<string> {
     releaseBox(id);
   }
   const trashId = newId();
-  await db.transaction('rw', db.trash, db.boxes, db.cards_index, async () => {
+  await db.transaction('rw', db.trash, db.boxes, db.cards_index, db.settings, async () => {
     await db.trash.put({
       id: trashId,
       entity: 'box',
@@ -105,6 +105,7 @@ export async function removeBox(id: BoxId): Promise<string> {
     });
     await db.cards_index.where('boxId').equals(id).delete();
     await db.boxes.delete(id);
+    await db.settings.delete(projectionStampKey(id));
   });
   await destroyDocStorage(id);
   return trashId;

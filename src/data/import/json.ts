@@ -1,7 +1,7 @@
 import * as Y from 'yjs';
 import { getDB } from '../db';
 import { newId } from '../ids';
-import { flushProjections, withBox } from '../store';
+import { flushProjections, projectionStampKey, withBox } from '../store';
 import { bodyToY } from '../codec';
 import { canonical, isBoxyFormat2, sha256, type BoxyExport } from '../export/json';
 import { destroyDocStorage } from '../ydoc';
@@ -41,6 +41,7 @@ export async function applyBoxyImport(exp: BoxyExport, mode: 'merge' | 'replace'
       await db.cards_index.where('boxId').equals(b.id).delete();
       await db.revisions.where('boxId').equals(b.id).delete();
       await db.boxes.delete(b.id);
+      await db.settings.delete(projectionStampKey(b.id));
       await destroyDocStorage(b.id);
     }
   }

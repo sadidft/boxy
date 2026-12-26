@@ -1,5 +1,14 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { cards, collectConsoleErrors, editorBody, editorText, onboardWithPacks, railBox, tabLink } from './helpers';
+import {
+  cards,
+  collectConsoleErrors,
+  editorBody,
+  editorText,
+  onboardWithPacks,
+  railBox,
+  settled,
+  tabLink,
+} from './helpers';
 
 const titles = (page: Page) => cards(page).locator('h3').allInnerTexts();
 
@@ -145,6 +154,7 @@ test.describe('organise', () => {
     await dragTo(page, cards(page).nth(1), cards(page).nth(3));
     await expect.poll(() => titles(page)).toEqual([before[0], before[2], before[3], before[1]]);
     await expect(page.locator('[role=list] article[data-checked=true]')).toHaveCount(0);
+    await settled(page);
     await page.reload();
     await expect.poll(() => titles(page)).toEqual([before[0], before[2], before[3], before[1]]);
 
@@ -190,6 +200,8 @@ test.describe('organise', () => {
     const order = await names();
     await dragTo(page, rail.nth(1), rail.nth(0), { x: 0.5, y: 0.1 });
     await expect.poll(names).toEqual([order[1], order[0], ...order.slice(2)]);
+    // The moved order shows before its write resolved; a reload in that window could lose it.
+    await settled(page);
     await page.reload();
     await expect.poll(names).toEqual([order[1], order[0], ...order.slice(2)]);
   });

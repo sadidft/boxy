@@ -66,6 +66,7 @@ export function Rail({ activeBoxId }: { activeBoxId?: string }) {
   const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [settling, setSettling] = useState(false);
   // The archived Box being viewed is always visible, so the rail never loses the current page.
   const visibleArchived = showArchived ? archived : archived.filter((b) => b.id === activeBoxId);
   const onReorder = async (plan: ReorderPlan<BoxMeta>) => {
@@ -73,12 +74,12 @@ export function Rail({ activeBoxId }: { activeBoxId?: string }) {
   };
 
   return (
-    <nav aria-label={t('shell.boxes')} className="flex h-full w-[var(--shell-rail)] flex-col items-center gap-1.5 border-r border-line bg-surface/60 py-2">
+    <nav aria-label={t('shell.boxes')} aria-busy={settling || undefined} className="flex h-full w-[var(--shell-rail)] flex-col items-center gap-1.5 border-r border-line bg-surface/60 py-2">
       <Link to="/" className="mb-1 flex h-9 w-9 items-center justify-center rounded-control" aria-label={t('common.appName')}>
         <img src="/logo.svg" alt="" width="26" height="34" />
       </Link>
       <div className="flex min-h-0 flex-1 flex-col items-center gap-1.5 overflow-y-auto px-2 [scrollbar-width:none]">
-        <SortableList items={boxes ?? []} label={(b) => b.name} onReorder={onReorder} strategy={verticalListSortingStrategy}>
+        <SortableList items={boxes ?? []} label={(b) => b.name} onReorder={onReorder} onSettlingChange={setSettling} strategy={verticalListSortingStrategy}>
           {(list) => list.map((box, i) => <RailBox key={box.id} box={box} index={i} active={box.id === activeBoxId} />)}
         </SortableList>
         <Tooltip label={t('shell.newBox')} side="right">

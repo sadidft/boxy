@@ -46,6 +46,12 @@ class DragTouchSensor extends TouchSensor {
 /** Space picks up and drops; Enter is left to the element (links navigate, buttons act). */
 const KEYS = { start: ['Space'], cancel: ['Escape'], end: ['Space', 'Enter'] };
 
+// Sensor options are module constants: `useSensor` memoizes on the options object, so inline literals would create new
+// sensors on every render, which makes dnd-kit hand every draggable new listeners and re-render all of them.
+const MOUSE_OPTIONS = { activationConstraint: { distance: 6 } };
+const TOUCH_OPTIONS = { activationConstraint: { delay: 250, tolerance: 8 } };
+const KEYBOARD_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: KEYS };
+
 export interface SortableListProps<T extends Reorderable> {
   items: T[];
   /** Human name of an item for screen reader announcements. */
@@ -58,6 +64,12 @@ export interface SortableListProps<T extends Reorderable> {
   overlay?: (item: T) => ReactNode;
   /** Fires when a drag starts (id) and ends (null); lets the host pause its own arrow key handling. */
   onActiveChange?: (id: string | null) => void;
+  /**
+   * Fires with true when a drop shows the moved order ahead of its write and with false once `onReorder` settled
+   * (the write is committed by then). Hosts mark their list `aria-busy` in between; a reload in that window
+   * could still lose the move.
+   */
+  onSettlingChange?: (settling: boolean) => void;
   children: (items: T[], activeId: string | null) => ReactNode;
 }
 
@@ -73,15 +85,16 @@ export function SortableList<T extends Reorderable>({
   disabled,
   overlay,
   onActiveChange,
+  onSettlingChange,
   children,
 }: SortableListProps<T>) {
   const { t } = useTranslation();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [optimistic, setOptimistic] = useState<string[] | null>(null);
   const sensors = useSensors(
-    useSensor(DragMouseSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(DragTouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates, keyboardCodes: KEYS }),
+    useSensor(DragMouseSensor, MOUSE_OPTIONS),
+    useSensor(DragTouchSensor, TOUCH_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_OPTIONS),
   );
 
   const shown = useMemo(() => (optimistic ? orderByIds(items, optimistic) : items), [items, optimistic]);
@@ -94,15 +107,15 @@ export function SortableList<T extends Reorderable>({
     [items, label],
   );
   const positionOf = (id: string | number | undefined) => ids.indexOf(String(id)) + 1;
+  const count = ids.length;
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) =>
-      t('dnd.start', { name: nameOf(active.id), position: positionOf(active.id), count: ids.length }),
+    onDragStart: ({ active }) => t('dnd.start', { name: nameOf(active.id), position: positionOf(active.id), count }),
     onDragOver: ({ active, over }) =>
-      over ? t('dnd.over', { name: nameOf(active.id), position: positionOf(over.id), count: ids.length }) : undefined,
+      over ? t('dnd.over', { name: nameOf(active.id), position: positionOf(over.id), count }) : undefined,
     onDragEnd: ({ active, over }) =>
       over
-        ? t('dnd.end', { name: nameOf(active.id), position: positionOf(over.id), count: ids.length })
+        ? t('dnd.end', { name: nameOf(active.id), position: positionOf(over.id), count })
         : t('dnd.cancel', { name: nameOf(active.id) }),
     onDragCancel: ({ active }) => t('dnd.cancel', { name: nameOf(active.id) }),
   };
@@ -144,7 +157,11 @@ export function SortableList<T extends Reorderable>({
     const plan = planReorder(shown, String(e.active.id), String(over.id));
     if (!plan) return;
     setOptimistic(plan.next.map((i) => i.id));
-    void Promise.resolve(onReorder(plan)).finally(() => setOptimistic(null));
+    onSettlingChange?.(true);
+    void Promise.resolve(onReorder(plan)).finally(() => {
+      setOptimistic(null);
+      onSettlingChange?.(false);
+    });
   };
   const activeItem = activeId ? items.find((i) => i.id === activeId) : undefined;
 
@@ -201,12 +218,16 @@ export function useSortableItem(id: string, opts: { disabled?: boolean } = {}): 
     }),
     [attributes],
   );
-  return {
-    setNodeRef,
-    setActivatorNodeRef,
-    style,
-    isDragging,
-    listeners: (listeners ?? {}) as Record<string, (e: React.SyntheticEvent) => void>,
-    activatorProps,
-  };
+  // One object for as long as nothing changed, so a memoized item does not re-render on every scroll frame.
+  return useMemo<SortableItem>(
+    () => ({
+      setNodeRef,
+      setActivatorNodeRef,
+      style,
+      isDragging,
+      listeners: (listeners ?? {}) as Record<string, (e: React.SyntheticEvent) => void>,
+      activatorProps,
+    }),
+    [setNodeRef, setActivatorNodeRef, style, isDragging, listeners, activatorProps],
+  );
 }
