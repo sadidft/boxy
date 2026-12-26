@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import { z } from 'zod';
+import { z } from '@/data/zod';
 import { getDB } from '../db';
 import { newId } from '../ids';
 import { keyAfterAll, keyBetween, sortByOrder } from '../order';

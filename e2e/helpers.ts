@@ -1,7 +1,48 @@
 import { expect, type Page } from '@playwright/test';
 
 /** Completes onboarding with every Starter Pack selected and lands on the first Box. */
+/**
+ * WebKit lets automation write to the clipboard but not read it back (`readText` throws NotAllowedError), so under
+ * WebKit the page gets a wrapper that forwards every write to the real clipboard (native paste keeps working) and
+ * remembers the last plain text for `readText`. Chromium has permissions and Firefox's test build allows both, so
+ * they keep the real one.
+ */
+export async function stubClipboardIfNeeded(page: Page): Promise<void> {
+  if (page.context().browser()?.browserType().name() !== 'webkit') return;
+  await page.addInitScript(() => {
+    const real = navigator.clipboard;
+    let store = '';
+    const clipboard = {
+      writeText: async (text: string) => {
+        store = String(text);
+        await real.writeText(text).catch(() => undefined);
+      },
+      readText: async () => store,
+      write: async (items: ClipboardItem[]) => {
+        for (const item of items) {
+          if (item.types.includes('text/plain')) store = await (await item.getType('text/plain')).text();
+        }
+        await real.write(items).catch(() => real.writeText(store));
+      },
+    };
+    Object.defineProperty(navigator, 'clipboard', { value: clipboard, configurable: true });
+  });
+}
+
+/** Paste `text` as the user would: it goes to the clipboard, then Ctrl+V raises the native `paste` event. */
+export async function pasteText(page: Page, text: string): Promise<void> {
+  await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+  await page.keyboard.press('Control+v');
+}
+
+/** Number of Cards in the grid once it has rendered; a bare `count()` right after a navigation can read 0. */
+export async function cardCount(page: Page): Promise<number> {
+  await expect(cards(page).first()).toBeVisible();
+  return cards(page).count();
+}
+
 export async function onboardWithPacks(page: Page, packs: 'all' | 'default' = 'all'): Promise<void> {
+  await stubClipboardIfNeeded(page);
   await page.goto('/');
   await page.waitForURL('**/onboarding');
   await page.getByRole('button', { name: /^Next$/ }).click();

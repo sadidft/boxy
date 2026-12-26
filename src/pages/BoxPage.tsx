@@ -110,10 +110,12 @@ export function BoxPage({ boxId, tabId, cardId }: { boxId: string; tabId?: strin
     [homeTab, smart, activeTab, boxId, openCard],
   );
 
+  // Registered only once the Tabs are known: before that `newCard` would open the Tab dialog instead of a Card.
   useEffect(() => {
+    if (!tabs) return;
     shell.setNewCard(() => void newCard('text'));
     return () => shell.setNewCard(null);
-  }, [newCard, shell]);
+  }, [newCard, shell, tabs]);
 
   // Paste anywhere in the grid (or the palette command) creates a card; the palette can also ask for a new tab.
   useEffect(() => {

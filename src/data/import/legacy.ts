@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/data/zod';
 import { legacyId } from '../ids';
 import { keysBetween } from '../order';
 import type { Card, CardBody, LabelColor, TableBody, TableColumn, TableRow, Tab } from '../types';

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { blurInputs, cards, collectConsoleErrors, onboardWithPacks, railBox, tabLink } from './helpers';
+import { blurInputs, cards, collectConsoleErrors, onboardWithPacks, pasteText, railBox, tabLink } from './helpers';
 
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'legacy');
 
@@ -77,10 +77,9 @@ test.describe('core flows', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await page.evaluate(() => navigator.clipboard.writeText('Pasted from clipboard test'));
     const count = await cards(page).count();
     await blurInputs(page);
-    await page.keyboard.press('Control+v');
+    await pasteText(page, 'Pasted from clipboard test');
     await expect(cards(page)).toHaveCount(count + 1);
     await expect(page.getByText('Pasted from clipboard test').first()).toBeVisible();
     await page.keyboard.press('Escape');
@@ -182,7 +181,7 @@ test.describe('core flows', () => {
     await page.locator('.settings-row', { hasText: "What's new" }).getByRole('button', { name: 'Open' }).click();
     const dialog = page.getByRole('dialog', { name: "What's new in Boxy" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading', { level: 3 }).first()).toHaveText(/^A warning for iPhone and iPad$/);
+    await expect(dialog.getByRole('heading', { level: 3 }).first()).toHaveText(/^Checked in Firefox and WebKit$/);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
 

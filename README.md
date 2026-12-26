@@ -55,7 +55,9 @@ Other scripts:
 | `npm run brand` | Tokens from `brand/tokens.json`, logo recolour with geometry verification, PWA icons |
 | `node scripts/changelog.mjs` | Renders `CHANGELOG.md` from `src/content/changelog.json`, the same entries the app shows under About > What's new |
 
-The first Playwright run needs `npx playwright install chromium`.
+The first Playwright run needs `npx playwright install chromium`. Firefox and WebKit are available on demand:
+`npx playwright install firefox webkit`, then `CROSS_BROWSER=1 npx playwright test --project=firefox --project=webkit`
+(the same specs; WebKit gets an in-page clipboard wrapper because it lets automation write but not read).
 
 ## Project layout
 

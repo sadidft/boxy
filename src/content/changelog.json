@@ -1,5 +1,27 @@
 [
   {
+    "key": "2026-09-firefox-webkit",
+    "date": "2026-09",
+    "en": {
+      "title": "Checked in Firefox and WebKit",
+      "items": [
+        "The whole test suite now also runs in Firefox and WebKit (the engine behind Safari). Three things it found are fixed:",
+        "Text typed a moment before pressing Reload on the update notice is saved first, on every browser.",
+        "The New Card shortcut of the installed app waits for the Box to be ready instead of giving up on a slow device.",
+        "Firefox no longer logs a security policy error at every start."
+      ]
+    },
+    "id": {
+      "title": "Diperiksa di Firefox dan WebKit",
+      "items": [
+        "Seluruh rangkaian tes kini juga dijalankan di Firefox dan WebKit (mesin di balik Safari). Tiga temuannya sudah diperbaiki:",
+        "Teks yang diketik sesaat sebelum menekan Reload pada pemberitahuan pembaruan disimpan lebih dulu, di semua browser.",
+        "Pintasan Card Baru pada app terpasang menunggu Box siap, bukan menyerah di perangkat yang lambat.",
+        "Firefox tidak lagi mencatat error kebijakan keamanan di setiap mulai."
+      ]
+    }
+  },
+  {
     "key": "2026-09-ios-storage",
     "date": "2026-09",
     "en": {

@@ -31,6 +31,15 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 860 } }, testIgnore: /mobile\.spec\.ts/ },
     { name: 'mobile-chrome', use: { ...devices['Pixel 7'] }, testMatch: /mobile\.spec\.ts/ },
+    // Firefox and WebKit on demand: `CROSS_BROWSER=1 npx playwright test --project=firefox --project=webkit` after
+    // `npx playwright install firefox webkit`. Neither grants clipboard permissions, so `onboardWithPacks` installs an
+    // in-memory clipboard there (see e2e/helpers.ts); everything else runs against the real engine.
+    ...(process.env.CROSS_BROWSER
+      ? [
+          { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1360, height: 860 }, permissions: [] }, testIgnore: /mobile\.spec\.ts/ },
+          { name: 'webkit', use: { ...devices['Desktop Safari'], viewport: { width: 1360, height: 860 }, permissions: [] }, testIgnore: /mobile\.spec\.ts/ },
+        ]
+      : []),
   ],
   webServer: [
     {

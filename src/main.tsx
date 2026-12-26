@@ -13,6 +13,7 @@ import { installErrorReporting } from '@/app/errors';
 import { LastResort } from '@/components/shell/LastResort';
 import { purgeExpired } from '@/data/repo/trash';
 import { flushProjections } from '@/data/store';
+import { flushDrafts } from '@/app/drafts';
 import { TooltipProvider } from '@/components/ui/primitives';
 import { router } from '@/router';
 
@@ -42,13 +43,14 @@ async function boot(): Promise<void> {
     void maybeWarnIosStorage();
   }, 4000);
 
-  window.addEventListener('pagehide', () => void flushProjections());
+  window.addEventListener('pagehide', () => void flushDrafts().then(() => flushProjections()));
 
   if ('serviceWorker' in navigator && import.meta.env.PROD) {
     const updateSW = registerSW({
       immediate: true,
       onNeedRefresh() {
         usePwa.getState().setUpdate(async () => {
+          await flushDrafts();
           await flushProjections();
           await updateSW(true);
         });

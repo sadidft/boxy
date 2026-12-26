@@ -24,6 +24,7 @@ export default tseslint.config(
           paths: [
             { name: 'yjs', message: 'Only src/data may talk to Yjs. Use a repository.' },
             { name: 'dexie', message: 'Only src/data may talk to Dexie. Use a repository.' },
+            { name: 'zod', message: 'Import z from @/data/zod, which turns off eval before any schema is built.' },
           ],
         },
       ],
@@ -32,6 +33,19 @@ export default tseslint.config(
   },
   {
     files: ['src/data/**/*.{ts,tsx}', 'src/test/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { name: 'zod', message: 'Import z from @/data/zod, which turns off eval before any schema is built.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['src/data/zod.ts'],
     rules: { 'no-restricted-imports': 'off' },
   },
   {

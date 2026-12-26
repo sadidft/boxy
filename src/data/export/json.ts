@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/data/zod';
 import { getDB } from '../db';
 import { listBoxes } from '../repo/boxes';
 import { listTabs } from '../repo/tabs';

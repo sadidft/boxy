@@ -50,6 +50,7 @@ export function AppShell() {
   const selectedCount = useUI((s) => s.selectedIds.size);
   const [captureOpen, setCaptureOpen] = useState(false);
   const newCardRef = useRef<(() => void) | null>(null);
+  const pendingLaunch = useRef<string | null>(null);
   const openPalette = useUI((s) => s.openPalette);
   const paletteOpen = useUI((s) => s.paletteOpen);
   const shortcutsOpen = useUI((s) => s.shortcutsOpen);
@@ -74,6 +75,11 @@ export function AppShell() {
       openFillById,
       setNewCard: (fn) => {
         newCardRef.current = fn;
+        // A launch action (`/?action=new-card`) waits here until a Box page is ready, however long loading takes.
+        if (fn && pendingLaunch.current === 'new-card') {
+          pendingLaunch.current = null;
+          fn();
+        }
       },
       newCard: () => {
         if (newCardRef.current) newCardRef.current();
@@ -97,7 +103,10 @@ export function AppShell() {
   useEffect(() => {
     const action = consumeLaunchAction();
     if (action === 'search') openPalette();
-    if (action === 'new-card') setTimeout(() => shellActions.newCard(), 300);
+    if (action === 'new-card') {
+      if (newCardRef.current) newCardRef.current();
+      else pendingLaunch.current = 'new-card';
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

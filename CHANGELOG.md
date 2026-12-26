@@ -4,6 +4,15 @@ What changed in Boxy, newest first. Generated from `src/content/changelog.json` 
 the same entries appear under Settings > About > What's new. Builds are identified by the calendar build id on
 the About page, not by a version number.
 
+## Checked in Firefox and WebKit
+
+September 2026 (`2026-09-firefox-webkit`)
+
+- The whole test suite now also runs in Firefox and WebKit (the engine behind Safari). Three things it found are fixed:
+- Text typed a moment before pressing Reload on the update notice is saved first, on every browser.
+- The New Card shortcut of the installed app waits for the Box to be ready instead of giving up on a slow device.
+- Firefox no longer logs a security policy error at every start.
+
 ## A warning for iPhone and iPad
 
 September 2026 (`2026-09-ios-storage`)

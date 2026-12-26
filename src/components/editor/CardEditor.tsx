@@ -7,6 +7,7 @@ import { parseTemplate } from '@/core/template';
 import { variableNames } from '@/core/template/lint';
 import { copyCard, needsFill } from '@/app/actions';
 import { useSettings } from '@/app/settings-store';
+import { registerDraftFlusher } from '@/app/drafts';
 import { labelColors } from '@/styles/tokens';
 import { useAllTags, useCards, useCounters, useGlobals } from '@/hooks/data';
 import { useFormat, modKey } from '@/hooks/format';
@@ -169,16 +170,19 @@ export function CardEditor({ card, onClose, onNeedsFill, fullscreen }: CardEdito
     timer.current = setTimeout(() => void persist(), AUTOSAVE_MS);
   };
 
-  // Flush on hide/unmount so nothing is lost when the tab closes or the SW reloads.
+  // Flush on hide/unmount so nothing is lost when the tab closes, and register with the draft flushers so a planned
+  // reload (applying an update) saves first instead of racing `pagehide`.
   useEffect(() => {
     const onHide = () => {
       if (document.visibilityState === 'hidden') void flush();
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onHide);
+    const unregister = registerDraftFlusher(flush);
     return () => {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', onHide);
+      unregister();
       void flush();
     };
   }, [flush]);

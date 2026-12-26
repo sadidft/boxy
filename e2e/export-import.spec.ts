@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
-import { cards, collectConsoleErrors, onboardWithPacks, railBox, tabLink } from './helpers';
+import { cardCount, cards, collectConsoleErrors, onboardWithPacks, railBox, tabLink } from './helpers';
 
 /** Markdown zip and CSV: export from Settings, read the files back in, no duplicates on a round trip. */
 test.describe('export and import', () => {
@@ -17,7 +17,7 @@ test.describe('export and import', () => {
   test('a Markdown zip holds one file per Card and imports back without duplicates', async ({ page }) => {
     await railBox(page, 'Email replies').click();
     await page.waitForURL(/\/t\//);
-    const before = await cards(page).count();
+    const before = await cardCount(page);
 
     await page.goto('/settings/import-export');
     const everything = page.getByRole('group', { name: 'Everything' });
